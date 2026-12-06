@@ -33,10 +33,24 @@ Shadowrocket 的 `FINAL,PROXY` 和 Stash 的 `MATCH,PROXY` 必须保持在规则
 
 ## 已知限制
 
-- `GEOIP,CN` 只匹配 IPv4，纯 IPv6 的国内流量会落到兜底代理。
 - 国内域名列表是手工维护的。新出现的国内服务如果解析到海外 CDN，可能被兜底规则代理；遇到时加一条 `DOMAIN-SUFFIX` 即可。
-- 本仓库只提供规则片段，不含 DNS 防污染配置。如果系统 DNS 被污染，建议在 Shadowrocket 的 `[General]` 里把 `dns-server` 设为 DoH（例如 `https://doh.pub/dns-query`）。
+- IPv6 的分流结果取决于客户端或核心、GeoIP 数据库和当前网络。本规则不设置全局 IPv6 开关；要确认 IPv6 按预期直连或代理，请在目标客户端检查实际连接与命中规则。
 - Shadowrocket 没有 `GEOSITE` 规则类型；需要中国域名全集时可改用 `RULE-SET` 引用外部列表。
+
+## DNS 与规则范围
+
+本仓库只提供流量分流规则，不设置 DNS 上游、DNS 劫持或 DoH，也不修改 F50 路由器/热点的 DNS。`GEOIP,CN` 按目标 IP 的 GeoIP 归属匹配；域名先经过上面的域名规则，未命中时才可能走到 GeoIP 规则。此时错误的 DNS 结果可能让规则选错出口或造成连接失败。已列出的国外服务规则只覆盖清单中的域名，不等于所有国外域名都被保护。
+
+### Shadowrocket 可选 DoH 设置
+
+如需给 Shadowrocket 使用 DoH，请在当前启用配置的 `[General]` 段检查并编辑已有的 `dns-server` 项；不要把设置写入本仓库的 `[Rule]` 片段，也不要重复添加相同键。先备份原配置。下面以腾讯云 DNSPod 公共 DNS 的 DoH 地址为格式示例；请先确认该地址在你的网络和 Shadowrocket 版本中可用：
+
+```ini
+[General]
+dns-server = https://doh.pub/dns-query
+```
+
+DoH 会加密客户端到所选解析器之间的 DNS 查询传输，降低途中被篡改的风险；它不能保证解析器返回的结果一定正确，而且解析器仍能看到查询。该设置只影响由 Shadowrocket 处理的 DNS 请求，不会替 Stash（使用其完整配置中的 `dns:` 设置）、F50 热点或使用独立 DoH 的应用配置 DNS。修改后应检查解析结果与规则命中；若解析失败，恢复备份中的原 `dns-server` 值。
 
 ## Apple 更新域名来源
 
