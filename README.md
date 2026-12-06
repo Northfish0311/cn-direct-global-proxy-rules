@@ -6,12 +6,37 @@
 
 - `Shadowrocket.conf`：复制到 Shadowrocket 配置的 `[Rule]` 段。
 - `Stash.yaml`：把 `rules:` 下的规则合并到 Stash 配置。
+- `scripts/check_apple_hosts.py`：核对 Apple 更新主机清单（见「自动检查」）。
+- `.github/workflows/check-apple-hosts.yml`：每周自动运行上面的脚本。
+
+## 规则结构
+
+两份文件顺序一致，自上而下匹配，命中即停：
+
+1. **Apple 系统更新主机**（21 个 `DOMAIN`）——只放官方公开的更新/恢复主机，不整域直连 `apple.com`。
+2. **局域网 / 本机**——`192.168.0.0/16`、`10.0.0.0/8` 等私有网段直连，避免 NAS、投屏、打印机被代理。
+3. **国内常见域名**——`DOMAIN-SUFFIX,cn` 加一批非 `.cn` 的国内站（`qq.com`、`bilibili.com`、`taobao.com` 等）。
+4. **已知国外服务**——`google.com`、`github.com` 等强制代理，放在 `GEOIP` 之前，防止 DNS 污染把被墙站点解析成国内 IP 后误判直连。
+5. **`GEOIP,CN`**——国内 IPv4 兜底直连。
+6. **`FINAL` / `MATCH`**——其余全部代理。
+
+规则按从上到下的顺序匹配。Apple 更新主机、局域网和国内流量规则必须放在最后的兜底规则之前。
 
 ## 使用
 
-规则按从上到下的顺序匹配。Apple 更新主机和国内流量规则必须放在最后的兜底规则之前。`PROXY` 是占位的策略组名称，导入前需替换成你的配置里的实际代理组名。
+`PROXY` 是占位的策略组名称，导入前必须替换成你的配置里的实际代理组名。
+
+- **Shadowrocket**：`PROXY` 指当前选中的代理；你也可以改成具体的策略组名。
+- **Stash**：把 `MATCH,PROXY` 改成实际组名，例如 `MATCH,🚀 节点选择`。
 
 Shadowrocket 的 `FINAL,PROXY` 和 Stash 的 `MATCH,PROXY` 必须保持在规则末尾。两份文件是规则片段，不是完整配置，不包含节点或订阅信息。
+
+## 已知限制
+
+- `GEOIP,CN` 只匹配 IPv4，纯 IPv6 的国内流量会落到兜底代理。
+- 国内域名列表是手工维护的。新出现的国内服务如果解析到海外 CDN，可能被兜底规则代理；遇到时加一条 `DOMAIN-SUFFIX` 即可。
+- 本仓库只提供规则片段，不含 DNS 防污染配置。如果系统 DNS 被污染，建议在 Shadowrocket 的 `[General]` 里把 `dns-server` 设为 DoH（例如 `https://doh.pub/dns-query`）。
+- Shadowrocket 没有 `GEOSITE` 规则类型；需要中国域名全集时可改用 `RULE-SET` 引用外部列表。
 
 ## Apple 更新域名来源
 
@@ -43,6 +68,20 @@ Apple 官方网络主机清单将这些主机用于 iOS、iPadOS、watchOS、mac
 
 其他 Apple 服务继续按国内直连、其他走代理的规则处理。若系统更新在你的运营商网络上无法直连，可将对应 Apple 更新主机的策略改为代理后再试。
 
+## 自动检查
+
+`scripts/check_apple_hosts.py` 会抓取上面那份 Apple 官方清单，核对 `Shadowrocket.conf` 里的 21 个更新主机是否仍然在列。
+
+- 每周一 02:00 UTC 由 `.github/workflows/check-apple-hosts.yml` 自动运行。
+- 如果有主机从官方清单消失，会自动开 issue（已存在则追加评论）。
+- 抓取失败或页面结构变化时同样会开 issue，不会静默通过。
+
+本地运行：
+
+```bash
+python scripts/check_apple_hosts.py
+```
+
 ## 参考规则集
 
-通用 Apple 服务规则可参考 [blackmatrix7/ios_rule_script 的 Shadowrocket Apple 规则](https://github.com/blackmatrix7/ios_rule_script/tree/master/rule/Shadowrocket/Apple)。该仓库已于 2026-11-28 归档，因此这里只把它作为历史参考。本仓库只维护系统更新主机例外，不复制该项目的大型 Apple 服务规则集。
+通用 Apple 服务规则可参考 [blackmatrix7/ios_rule_script 的 Shadowrocket Apple 规则](https://github.com/blackmatrix7/ios_rule_script/tree/master/rule/Shadowrocket/Apple)。该仓库已归档（最后推送 2026-10-27），因此这里只把它作为历史参考。本仓库只维护系统更新主机例外，不复制该项目的大型 Apple 服务规则集。

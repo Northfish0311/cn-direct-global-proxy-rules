@@ -1,0 +1,45 @@
+name: Check Apple update hosts
+
+on:
+  schedule:
+    - cron: "0 2 * * 1"   # 每周一 02:00 UTC（北京时间 10:00）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run checker
+        id: check
+        continue-on-error: true
+        run: python scripts/check_apple_hosts.py
+
+      - name: Open or update issue
+        if: steps.check.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="Apple 更新主机清单需要复核"
+          BODY="$(cat apple-hosts-report.md)"
+          BODY="$BODY
+
+          ---
+          自动检查运行：[$RUN_URL]($RUN_URL)"
+
+          EXISTING=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi
