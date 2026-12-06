@@ -1,0 +1,25 @@
+rules:
+  - DOMAIN,appldnld.apple.com,DIRECT
+  - DOMAIN,configuration.apple.com,DIRECT
+  - DOMAIN,gdmf.apple.com,DIRECT
+  - DOMAIN,gg.apple.com,DIRECT
+  - DOMAIN,gs.apple.com,DIRECT
+  - DOMAIN,ig.apple.com,DIRECT
+  - DOMAIN,mesu.apple.com,DIRECT
+  - DOMAIN,oscdn.apple.com,DIRECT
+  - DOMAIN,osrecovery.apple.com,DIRECT
+  - DOMAIN,skl.apple.com,DIRECT
+  - DOMAIN,swcdn.apple.com,DIRECT
+  - DOMAIN,swdist.apple.com,DIRECT
+  - DOMAIN,swdownload.apple.com,DIRECT
+  - DOMAIN,swscan.apple.com,DIRECT
+  - DOMAIN,updates-http.cdn-apple.com,DIRECT
+  - DOMAIN,updates.cdn-apple.com,DIRECT
+  - DOMAIN,xp.apple.com,DIRECT
+  - DOMAIN,gdmf-ados.apple.com,DIRECT
+  - DOMAIN,gsra.apple.com,DIRECT
+  - DOMAIN,wkms-public.apple.com,DIRECT
+  - DOMAIN,fcs-keys-pub-prod.cdn-apple.com,DIRECT
+  - GEOSITE,cn,DIRECT
+  - GEOIP,CN,DIRECT
+  - MATCH,PROXY
