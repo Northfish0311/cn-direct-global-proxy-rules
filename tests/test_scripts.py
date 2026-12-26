@@ -31,6 +31,41 @@ class CheckRulesTests(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn("策略冲突", problems[0])
 
+    def test_syntax_rejects_wrong_cidr_family_and_unknown_policy(self):
+        rules = [
+            {
+                "line": 1,
+                "kind": "IP-CIDR6",
+                "parts": ["192.168.0.0/16", "DIRECT"],
+                "raw": "IP-CIDR6,192.168.0.0/16,DIRECT",
+            },
+            {
+                "line": 2,
+                "kind": "DOMAIN-SUFFIX",
+                "parts": ["example.com", "PROXY-GROUP"],
+                "raw": "DOMAIN-SUFFIX,example.com,PROXY-GROUP",
+            },
+        ]
+        problems = []
+        check_rules.check_syntax(rules, "test.conf", problems)
+        self.assertEqual(len(problems), 2)
+        self.assertTrue(any("必须使用 IPv6" in problem for problem in problems))
+        self.assertTrue(any("DIRECT 或 PROXY" in problem for problem in problems))
+
+    def test_syntax_rejects_extra_domain_fields(self):
+        rules = [
+            {
+                "line": 1,
+                "kind": "DOMAIN",
+                "parts": ["example.com", "DIRECT", "no-resolve"],
+                "raw": "DOMAIN,example.com,DIRECT,no-resolve",
+            }
+        ]
+        problems = []
+        check_rules.check_syntax(rules, "test.conf", problems)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("字段数", problems[0])
+
 
 class ExplainTests(unittest.TestCase):
     def test_domain_suffix_matches_subdomain(self):
