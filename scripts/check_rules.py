@@ -58,19 +58,41 @@ def target_of(rule):
 def check_syntax(rules, name, problems):
     for rule in rules:
         where = f"{name}:{rule['line']}"
-        if len(rule["parts"]) < 2 and rule["kind"] != "FINAL":
-            problems.append(f"{where} 字段不足: {rule['raw']}")
+        if rule["kind"] == "FINAL":
+            valid_lengths = (1,)
+        elif rule["kind"] in ("IP-CIDR", "IP-CIDR6", "GEOIP"):
+            valid_lengths = (2, 3)
+        else:
+            valid_lengths = (2,)
+
+        if len(rule["parts"]) not in valid_lengths:
+            expected = " 或 ".join(map(str, valid_lengths))
+            problems.append(
+                f"{where} 字段数应为 {expected}: {rule['raw']}"
+            )
             continue
-        if not policy_of(rule):
-            problems.append(f"{where} 缺少出口策略: {rule['raw']}")
+
+        policy = policy_of(rule)
+        if policy not in ("DIRECT", "PROXY"):
+            problems.append(f"{where} 出口策略必须是 DIRECT 或 PROXY: {rule['raw']}")
+        if len(rule["parts"]) == 3 and rule["parts"][2] != "no-resolve":
+            problems.append(f"{where} 可选参数只能是 no-resolve: {rule['raw']}")
+
         if rule["kind"].startswith("DOMAIN"):
             if not DOMAIN_RE.match(target_of(rule)):
                 problems.append(f"{where} 域名不合法: {target_of(rule)}")
         elif rule["kind"].startswith("IP-CIDR"):
             try:
-                ipaddress.ip_network(target_of(rule), strict=False)
+                network = ipaddress.ip_network(target_of(rule), strict=False)
             except ValueError as error:
                 problems.append(f"{where} CIDR 不合法: {target_of(rule)} ({error})")
+            else:
+                expected_version = 6 if rule["kind"] == "IP-CIDR6" else 4
+                if network.version != expected_version:
+                    problems.append(
+                        f"{where} {rule['kind']} 必须使用 IPv{expected_version} 地址: "
+                        f"{target_of(rule)}"
+                    )
         elif rule["kind"] == "GEOIP" and not re.fullmatch(r"[A-Z]{2}", target_of(rule)):
             problems.append(f"{where} GEOIP 国家码不合法: {target_of(rule)}")
 

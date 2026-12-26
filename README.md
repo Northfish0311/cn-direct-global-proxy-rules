@@ -225,7 +225,8 @@ python scripts/check_rules.py
 检查六项：两文件规则**序列一致**（yaml 的 `MATCH` 对应 conf 的 `FINAL`）、无重复条目、
 无被更早 `DOMAIN-SUFFIX` 覆盖的**冗余条目**（例如 `.cn` 已由 `DOMAIN-SUFFIX,cn` 覆盖，
 就不必再写 `12306.cn`）、**顺序**（代理域名和网段必须在 `GEOIP,CN` 之前，`FINAL/MATCH` 必须在最后）、
-以及域名 / CIDR / 国家码**语法**；同时校验 `GEOIP,CN`、兜底规则和 `DIRECT/PROXY` 后缀策略冲突。
+以及规则字段数、`DIRECT/PROXY` 策略、CIDR 地址族和国家码等**语法**；同时校验 `GEOIP,CN`、
+兜底规则和后缀策略冲突。
 
 推送时 GitHub Actions（`.github/workflows/check-rules.yml`）会自动跑同一份检查，不通过就红。
 
