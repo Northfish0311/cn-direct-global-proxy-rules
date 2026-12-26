@@ -10,6 +10,7 @@ For a domain, IP-CIDR and GEOIP rules are skipped because they need a resolved
 address; the output says so when nothing else matched (that path is where DNS
 pollution can misroute a blocked domain, see fq-book).
 """
+import argparse
 import ipaddress
 import re
 import sys
@@ -59,11 +60,7 @@ def match_ip(address, rule):
     return hit, f"落在 {network}" if hit else ""
 
 
-def explain(value):
-    path = DEFAULT_FILE
-    if "-f" in sys.argv:
-        index = sys.argv.index("-f")
-        path = ROOT / sys.argv[index + 1]
+def explain(value, path):
     rules = load(path)
     print(f"文件: {path.name}（{len(rules)} 条规则，自上而下命中即停）")
 
@@ -77,7 +74,8 @@ def explain(value):
         for rule in rules:
             hit, why = match_ip(address, rule)
             if hit:
-                print(f"  ✅ 命中 {rule['raw']}  （{path.name}:{rule['line']}，{why}）→ 出口: {rule['parts'][-2] if len(rule['parts']) > 1 else rule['parts'][0]}")
+                policy = rule["parts"][1] if len(rule["parts"]) > 1 else "?"
+                print(f"  ✅ 命中 {rule['raw']}  （{path.name}:{rule['line']}，{why}）→ 出口: {policy}")
                 return
             if rule["kind"] in ("GEOIP", "FINAL"):
                 print(f"  ➡️  未命中任何网段规则，将由 {rule['raw']} 判定（{path.name}:{rule['line']}）")
@@ -112,12 +110,31 @@ def explain(value):
 
 
 def main():
-    values = [arg for arg in sys.argv[1:] if not arg.startswith("-f") and arg != (sys.argv[sys.argv.index("-f") + 1] if "-f" in sys.argv else "\0")]
-    if not values:
-        print(__doc__)
+    parser = argparse.ArgumentParser(
+        description="显示域名或 IP 命中的分流规则"
+    )
+    parser.add_argument("values", nargs="*", help="要查询的域名或 IP")
+    parser.add_argument(
+        "-f",
+        "--file",
+        default=DEFAULT_FILE.name,
+        help="规则文件（相对于仓库根目录；默认 Shadowrocket.conf）",
+    )
+    args = parser.parse_args()
+
+    if not args.values:
+        parser.print_help()
         return 2
-    for value in values:
-        explain(value)
+
+    path = Path(args.file)
+    if not path.is_absolute():
+        path = ROOT / path
+    if not path.is_file():
+        print(f"错误：找不到规则文件 {path}", file=sys.stderr)
+        return 2
+
+    for value in args.values:
+        explain(value, path)
     return 0
 
 

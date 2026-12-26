@@ -1,0 +1,57 @@
+import io
+import ipaddress
+import unittest
+from contextlib import redirect_stdout
+
+from scripts import check_rules, explain
+
+
+class CheckRulesTests(unittest.TestCase):
+    def test_repository_rules_pass(self):
+        with redirect_stdout(io.StringIO()):
+            result = check_rules.main()
+        self.assertEqual(result, 0)
+
+    def test_section_check_requires_one_cn_and_final(self):
+        rules = [
+            {"line": 1, "kind": "GEOIP", "parts": ["CN", "DIRECT"], "raw": "GEOIP,CN,DIRECT"},
+            {"line": 2, "kind": "FINAL", "parts": ["PROXY"], "raw": "FINAL,PROXY"},
+        ]
+        problems = []
+        check_rules.check_sections(rules, "test.conf", problems)
+        self.assertEqual(problems, [])
+
+    def test_policy_conflict_is_detected(self):
+        rules = [
+            {"line": 1, "kind": "DOMAIN-SUFFIX", "parts": ["example.com", "DIRECT"], "raw": "DOMAIN-SUFFIX,example.com,DIRECT"},
+            {"line": 2, "kind": "DOMAIN-SUFFIX", "parts": ["example.com", "PROXY"], "raw": "DOMAIN-SUFFIX,example.com,PROXY"},
+        ]
+        problems = []
+        check_rules.check_policy_conflicts(rules, "test.conf", problems)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("策略冲突", problems[0])
+
+
+class ExplainTests(unittest.TestCase):
+    def test_domain_suffix_matches_subdomain(self):
+        rule = {
+            "kind": "DOMAIN-SUFFIX",
+            "parts": ["baidu.com", "DIRECT"],
+        }
+        hit, reason = explain.match_domain("tieba.baidu.com", rule)
+        self.assertTrue(hit)
+        self.assertIn("baidu.com", reason)
+
+    def test_private_ip_matches_cidr(self):
+        rule = {
+            "kind": "IP-CIDR",
+            "parts": ["192.168.0.0/16", "DIRECT", "no-resolve"],
+        }
+        address = ipaddress.ip_address("192.168.1.20")
+        hit, reason = explain.match_ip(address, rule)
+        self.assertTrue(hit)
+        self.assertIn("192.168.0.0/16", reason)
+
+
+if __name__ == "__main__":
+    unittest.main()
