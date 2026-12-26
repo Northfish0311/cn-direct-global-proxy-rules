@@ -171,6 +171,9 @@ rules:
   - DOMAIN-SUFFIX,gvt1.com,PROXY
   - DOMAIN-SUFFIX,ggpht.com,PROXY
   - DOMAIN-SUFFIX,googlevideo.com,PROXY
+  - DOMAIN-SUFFIX,gmail.com,PROXY
+  - DOMAIN-SUFFIX,googlemail.com,PROXY
+  - DOMAIN-KEYWORD,google,PROXY
   - DOMAIN-SUFFIX,youtube.com,PROXY
   - DOMAIN-SUFFIX,youtu.be,PROXY
   - DOMAIN-SUFFIX,ytimg.com,PROXY

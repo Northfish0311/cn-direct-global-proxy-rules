@@ -68,6 +68,26 @@ class CheckRulesTests(unittest.TestCase):
 
 
 class ExplainTests(unittest.TestCase):
+    def test_google_country_domain_and_gmail_use_proxy_rules(self):
+        rules = explain.load(check_rules.CONF)
+        cases = (
+            ("google.co.jp", "DOMAIN-KEYWORD", "google"),
+            ("mail.googlemail.com", "DOMAIN-SUFFIX", "googlemail.com"),
+        )
+        for host, expected_kind, expected_target in cases:
+            matched = None
+            for rule in rules:
+                if not rule["kind"].startswith("DOMAIN"):
+                    continue
+                if explain.match_domain(host, rule)[0]:
+                    matched = rule
+                    break
+
+            self.assertIsNotNone(matched, host)
+            self.assertEqual(matched["kind"], expected_kind)
+            self.assertEqual(matched["parts"][0], expected_target)
+            self.assertEqual(matched["parts"][1], "PROXY")
+
     def test_domain_suffix_matches_subdomain(self):
         rule = {
             "kind": "DOMAIN-SUFFIX",
