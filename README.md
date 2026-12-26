@@ -135,6 +135,19 @@ Stash 的配置是完整 YAML 文件，不能像 Shadowrocket 那样直接导入
 
 `PROXY` 是占位符：Shadowrocket 里指当前选中的节点；Stash 里要替换成实际组名。
 
+## 为什么这样排（GFW 原理）
+
+规则自上而下、命中即停，顺序不是随便排的：
+
+1. **国外域名必须排在 `GEOIP,CN` 之前**——GFW 会污染 DNS，被墙域名常被解析到假的国内 IP；先按域名命中 `PROXY`，才不会被 GeoIP 误判成直连。
+2. **Apple 更新主机单独放最前**——只匹配官方更新/恢复主机，不整域直连 `apple.com`。
+3. **局域网永远在最前**——否则 NAS、投屏、打印机会被送去代理。
+
+想深入了解 GFW 的工作机制（DNS 污染、缓存投毒、SNI 阻断、SSL 连接阻断），推荐 [《这本书能让你连接互联网》](https://github.com/hoochanlon/fq-book)。
+
+需要去广告、会员解锁这类**脚本改写**（Quantumult X / Surge / Loon），可配合 [githubdulong/Script](https://github.com/githubdulong/Script) 使用——那是脚本层，和本仓库的分流规则互补、互不覆盖。
+
+---
 ## 已知限制
 
 - IPv6 的分流结果取决于客户端、GeoIP 数据库和当前网络。本规则不设置全局 IPv6 开关；要确认 IPv6 按预期直连或代理，请在客户端检查实际连接命中情况。
