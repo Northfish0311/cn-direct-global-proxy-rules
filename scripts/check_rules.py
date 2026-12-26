@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Lint the split-routing rules in Shadowrocket.conf and Stash.yaml.
+
+Checks, in order:
+  1. Both files carry the same rule sequence (yaml MATCH == conf FINAL).
+  2. No duplicate rules.
+  3. No DOMAIN-SUFFIX / DOMAIN already covered by an earlier DOMAIN-SUFFIX.
+  4. Ordering: FINAL/MATCH is last; every proxy domain and every CIDR comes
+     before GEOIP,CN (DNS pollution would otherwise send blocked domains to a
+     fake CN IP and match GEOIP,DIRECT).
+  5. Syntax: comma parts, non-empty policy, valid domain characters, valid CIDR.
+
+No third-party dependencies. Exit 0 = pass, 1 = problems found.
+"""
+import ipaddress
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CONF = ROOT / "Shadowrocket.conf"
+YAML = ROOT / "Stash.yaml"
+
+RULE_RE = re.compile(r"^(?:-\s*)?(DOMAIN(?:-SUFFIX|-KEYWORD)?|IP-CIDR6?|GEOIP|FINAL|MATCH),(.+)$")
+DOMAIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$")
+
+
+def load(path):
+    """Return the rule list of one file with line numbers and normalized kind."""
+    rules = []
+    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        match = RULE_RE.match(line)
+        if not match:
+            continue
+        kind, rest = match.group(1), match.group(2)
+        # Stash/Clash uses MATCH where Shadowrocket uses FINAL.
+        if kind == "MATCH":
+            kind = "FINAL"
+        parts = [part.strip() for part in rest.split(",")]
+        rules.append({"line": number, "kind": kind, "parts": parts, "raw": line})
+    return rules
+
+
+def policy_of(rule):
+    """Policy is the last comma part; FINAL has only the policy itself."""
+    if rule["kind"] == "FINAL":
+        return rule["parts"][0] if rule["parts"] else ""
+    return rule["parts"][1] if len(rule["parts"]) > 1 else ""
+
+
+def target_of(rule):
+    return rule["parts"][0] if rule["parts"] else ""
+
+
+def check_syntax(rules, name, problems):
+    for rule in rules:
+        where = f"{name}:{rule['line']}"
+        if len(rule["parts"]) < 2 and rule["kind"] != "FINAL":
+            problems.append(f"{where} 字段不足: {rule['raw']}")
+            continue
+        if not policy_of(rule):
+            problems.append(f"{where} 缺少出口策略: {rule['raw']}")
+        if rule["kind"].startswith("DOMAIN"):
+            if not DOMAIN_RE.match(target_of(rule)):
+                problems.append(f"{where} 域名不合法: {target_of(rule)}")
+        elif rule["kind"].startswith("IP-CIDR"):
+            try:
+                ipaddress.ip_network(target_of(rule), strict=False)
+            except ValueError as error:
+                problems.append(f"{where} CIDR 不合法: {target_of(rule)} ({error})")
+        elif rule["kind"] == "GEOIP" and not re.fullmatch(r"[A-Z]{2}", target_of(rule)):
+            problems.append(f"{where} GEOIP 国家码不合法: {target_of(rule)}")
+
+
+def check_duplicates(rules, name, problems):
+    seen = {}
+    for rule in rules:
+        key = (rule["kind"], tuple(rule["parts"]))
+        if key in seen:
+            problems.append(f"{name}:{rule['line']} 与 {seen[key]} 重复: {rule['raw']}")
+        else:
+            seen[key] = f"{name}:{rule['line']}"
+
+
+def check_redundancy(rules, name, problems):
+    """A rule already covered by an earlier DOMAIN-SUFFIX adds nothing."""
+    suffixes = []
+    for rule in rules:
+        target = target_of(rule).lower()
+        if rule["kind"] == "DOMAIN-SUFFIX":
+            for earlier in suffixes:
+                if target == earlier or target.endswith("." + earlier):
+                    problems.append(
+                        f"{name}:{rule['line']} 冗余（已被更早的 DOMAIN-SUFFIX,{earlier} 覆盖）: {rule['raw']}"
+                    )
+                    break
+            suffixes.append(target)
+        elif rule["kind"] == "DOMAIN":
+            for earlier in suffixes:
+                if target == earlier or target.endswith("." + earlier):
+                    problems.append(
+                        f"{name}:{rule['line']} 冗余（已被更早的 DOMAIN-SUFFIX,{earlier} 覆盖）: {rule['raw']}"
+                    )
+                    break
+
+
+def check_order(rules, name, problems):
+    if not rules:
+        problems.append(f"{name} 没有规则")
+        return
+    if rules[-1]["kind"] != "FINAL":
+        problems.append(f"{name}:{rules[-1]['line']} 最后一条必须是 FINAL/MATCH")
+    geoip_index = next((i for i, r in enumerate(rules) if r["kind"] == "GEOIP"), None)
+    for index, rule in enumerate(rules):
+        where = f"{name}:{rule['line']}"
+        if rule["kind"] == "FINAL" and index != len(rules) - 1:
+            problems.append(f"{where} FINAL/MATCH 出现在中间: {rule['raw']}")
+        if geoip_index is None:
+            continue
+        if index > geoip_index and rule["kind"].startswith("DOMAIN") and policy_of(rule) == "PROXY":
+            problems.append(f"{where} 代理域名排在 GEOIP 之后（DNS 污染会误判直连）: {rule['raw']}")
+        if index > geoip_index and rule["kind"].startswith("IP-CIDR"):
+            problems.append(f"{where} 网段排在 GEOIP 之后（局域网会漏判）: {rule['raw']}")
+
+
+def sequence(rules):
+    return [(rule["kind"], tuple(rule["parts"])) for rule in rules]
+
+
+def main():
+    problems = []
+    conf = load(CONF)
+    yaml = load(YAML)
+    print(f"Shadowrocket.conf: {len(conf)} 条规则")
+    print(f"Stash.yaml:        {len(yaml)} 条规则")
+
+    if sequence(conf) != sequence(yaml):
+        problems.append("两个文件的规则序列不一致（顺序或内容不同，MATCH 对应 FINAL）")
+        a, b = sequence(conf), sequence(yaml)
+        for i, (left, right) in enumerate(zip(a, b)):
+            if left != right:
+                problems.append(f"  首个差异在第 {i + 1} 条: conf={left} yaml={right}")
+                break
+        if len(a) != len(b):
+            problems.append(f"  条数不同: conf={len(a)} yaml={len(b)}")
+    else:
+        print("两文件规则序列: 一致")
+
+    for rules, name in ((conf, "Shadowrocket.conf"), (yaml, "Stash.yaml")):
+        check_syntax(rules, name, problems)
+        check_duplicates(rules, name, problems)
+        check_redundancy(rules, name, problems)
+        check_order(rules, name, problems)
+
+    if problems:
+        print(f"\n发现 {len(problems)} 个问题:")
+        for problem in problems:
+            print(f"  ❌ {problem}")
+        return 1
+    print("\n✅ 语法、重复、冗余、顺序检查全部通过")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

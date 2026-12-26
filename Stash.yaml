@@ -46,8 +46,6 @@ rules:
   - DOMAIN-SUFFIX,baidu.com,DIRECT
   - DOMAIN-SUFFIX,bdstatic.com,DIRECT
   - DOMAIN-SUFFIX,qq.com,DIRECT
-  - DOMAIN-SUFFIX,qpic.cn,DIRECT
-  - DOMAIN-SUFFIX,gtimg.cn,DIRECT
   - DOMAIN-SUFFIX,weixin.com,DIRECT
   - DOMAIN-SUFFIX,wechat.com,DIRECT
   - DOMAIN-SUFFIX,tenpay.com,DIRECT
@@ -65,7 +63,6 @@ rules:
   - DOMAIN-SUFFIX,dianping.com,DIRECT
   - DOMAIN-SUFFIX,ele.me,DIRECT
   - DOMAIN-SUFFIX,ctrip.com,DIRECT
-  - DOMAIN-SUFFIX,12306.cn,DIRECT
   - DOMAIN-SUFFIX,amap.com,DIRECT
   - DOMAIN-SUFFIX,autonavi.com,DIRECT
   - DOMAIN-SUFFIX,bilibili.com,DIRECT
@@ -79,7 +76,6 @@ rules:
   - DOMAIN-SUFFIX,xiaohongshu.com,DIRECT
   - DOMAIN-SUFFIX,xhs.com,DIRECT
   - DOMAIN-SUFFIX,weibo.com,DIRECT
-  - DOMAIN-SUFFIX,weibo.cn,DIRECT
   - DOMAIN-SUFFIX,douban.com,DIRECT
   - DOMAIN-SUFFIX,doubanio.com,DIRECT
   - DOMAIN-SUFFIX,163.com,DIRECT
@@ -94,8 +90,6 @@ rules:
   - DOMAIN-SUFFIX,huawei.com,DIRECT
   - DOMAIN-SUFFIX,csdn.net,DIRECT
   - DOMAIN-SUFFIX,gitee.com,DIRECT
-  - DOMAIN-SUFFIX,wps.cn,DIRECT
-  - DOMAIN-SUFFIX,feishu.cn,DIRECT
   - DOMAIN-SUFFIX,dingtalk.com,DIRECT
 
   # ---------- 3b. 常见国内服务补充（直连，2026-12 更新） ----------
@@ -160,7 +154,6 @@ rules:
 
   - DOMAIN-SUFFIX,mydrivers.com,DIRECT
 
-  - DOMAIN-SUFFIX,360.cn,DIRECT
 
   - DOMAIN-SUFFIX,vivo.com,DIRECT
 
@@ -305,3 +298,4 @@ rules:
 
   # ---------- 6. 兜底：其余流量代理 ----------
   - MATCH,PROXY
+

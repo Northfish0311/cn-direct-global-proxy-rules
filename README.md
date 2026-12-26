@@ -212,6 +212,42 @@ Apple 官方网络主机清单将这些主机用于 iOS、iPadOS、watchOS、mac
 python scripts/check_apple_hosts.py
 ```
 
+## 本地工具
+
+两个脚本都在 `scripts/`，只用 Python 标准库，无需安装依赖。
+
+### `check_rules.py` —— 两个文件的体检
+
+```bash
+python scripts/check_rules.py
+```
+
+检查五件事：两文件规则**序列一致**（yaml 的 `MATCH` 对应 conf 的 `FINAL`）、无重复条目、
+无被更早 `DOMAIN-SUFFIX` 覆盖的**冗余条目**（例如 `.cn` 已由 `DOMAIN-SUFFIX,cn` 覆盖，
+就不必再写 `12306.cn`）、**顺序**（代理域名和网段必须在 `GEOIP,CN` 之前，`FINAL/MATCH` 必须在最后）、
+以及域名 / CIDR / 国家码**语法**。
+
+推送时 GitHub Actions（`.github/workflows/check-rules.yml`）会自动跑同一份检查，不通过就红。
+
+### `explain.py` —— 查一个域名会走哪条规则
+
+```bash
+python scripts/explain.py baidu.com      # → DIRECT（命中哪条、第几行都会打印）
+python scripts/explain.py discord.net    # 没命中域名规则时，提示 GEOIP 判定和 DNS 污染误判的风险
+python scripts/explain.py 1.1.1.1        # 按 IP 匹配网段规则
+python scripts/explain.py github.com -f Stash.yaml
+```
+
+排查「这个站为什么走了代理 / 为什么打不开」时，先跑它，比翻规则文件快。
+
+## 怎么加一条规则
+
+1. **两个文件同步改**，加在相同位置——顺序必须一致，否则 CI 会红
+2. 国内站放 `3 / 3b` 段（`DIRECT`），被墙服务放 `4 / 4b` 段（`PROXY`）
+3. 不要加被更早后缀覆盖的条目（已有 `DOMAIN-SUFFIX,cn` 就别写 `xxx.cn`）
+4. 本地跑 `python scripts/check_rules.py` 确认通过，再提交推送
+
+---
 ## 参考规则集
 
 通用 Apple 服务规则可参考 [blackmatrix7/ios_rule_script 的 Shadowrocket Apple 规则](https://github.com/blackmatrix7/ios_rule_script/tree/master/rule/Shadowrocket/Apple)。该仓库已归档（最后推送 2026-10-27），因此这里只把它作为历史参考。本仓库只维护系统更新主机例外，不复制该项目的大型 Apple 服务规则集。

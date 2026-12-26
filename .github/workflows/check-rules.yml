@@ -1,0 +1,26 @@
+name: Check rules
+
+on:
+  push:
+    paths:
+      - Shadowrocket.conf
+      - Stash.yaml
+      - scripts/check_rules.py
+      - scripts/explain.py
+      - .github/workflows/check-rules.yml
+  pull_request:
+    paths:
+      - Shadowrocket.conf
+      - Stash.yaml
+      - scripts/check_rules.py
+      - scripts/explain.py
+      - .github/workflows/check-rules.yml
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check rule parity, redundancy, order and syntax
+        run: python3 scripts/check_rules.py
