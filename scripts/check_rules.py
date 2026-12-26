@@ -8,7 +8,7 @@ Checks, in order:
   4. Ordering: FINAL/MATCH is last; every proxy domain and every CIDR comes
      before GEOIP,CN (DNS pollution would otherwise send blocked domains to a
      fake CN IP and match GEOIP,DIRECT).
-  5. Syntax: comma parts, non-empty policy, valid domain characters, valid CIDR.
+  5. Syntax: known rule types, comma parts, policy, valid domain and CIDR.
   6. Section invariants: exactly one GEOIP,CN rule, one final fallback, and no
      conflicting DIRECT/PROXY suffix policies.
 
@@ -27,13 +27,16 @@ RULE_RE = re.compile(r"^(?:-\s*)?(DOMAIN(?:-SUFFIX|-KEYWORD)?|IP-CIDR6?|GEOIP|FI
 DOMAIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$")
 
 
-def load(path):
+def load(path, name, problems):
     """Return the rule list of one file with line numbers and normalized kind."""
     rules = []
     for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
+        if not line or line.startswith("#") or line in ("[Rule]", "rules:"):
+            continue
         match = RULE_RE.match(line)
         if not match:
+            problems.append(f"{name}:{number} 无法识别的规则行: {line}")
             continue
         kind, rest = match.group(1), match.group(2)
         # Stash/Clash uses MATCH where Shadowrocket uses FINAL.
@@ -197,8 +200,8 @@ def sequence(rules):
 
 def main():
     problems = []
-    conf = load(CONF)
-    yaml = load(YAML)
+    conf = load(CONF, "Shadowrocket.conf", problems)
+    yaml = load(YAML, "Stash.yaml", problems)
     print(f"Shadowrocket.conf: {len(conf)} 条规则")
     print(f"Stash.yaml:        {len(yaml)} 条规则")
 

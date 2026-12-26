@@ -1,7 +1,9 @@
 import io
 import ipaddress
+import tempfile
 import unittest
 from contextlib import redirect_stdout
+from pathlib import Path
 
 from scripts import check_rules, explain
 
@@ -20,6 +22,22 @@ class CheckRulesTests(unittest.TestCase):
         problems = []
         check_rules.check_sections(rules, "test.conf", problems)
         self.assertEqual(problems, [])
+
+    def test_load_reports_unknown_or_malformed_rule_lines(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "rules.conf"
+            path.write_text(
+                "[Rule]\nDOMAIN-SUFIX,example.com,PROXY\n"
+                "IP-CIDR 192.0.2.0/24,DIRECT\n",
+                encoding="utf-8",
+            )
+            problems = []
+            rules = check_rules.load(path, "test.conf", problems)
+
+        self.assertEqual(rules, [])
+        self.assertEqual(len(problems), 2)
+        self.assertIn("无法识别的规则行", problems[0])
+        self.assertIn("无法识别的规则行", problems[1])
 
     def test_policy_conflict_is_detected(self):
         rules = [
