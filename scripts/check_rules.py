@@ -9,6 +9,8 @@ Checks, in order:
      before GEOIP,CN (DNS pollution would otherwise send blocked domains to a
      fake CN IP and match GEOIP,DIRECT).
   5. Syntax: comma parts, non-empty policy, valid domain characters, valid CIDR.
+  6. Section invariants: exactly one GEOIP,CN rule, one final fallback, and no
+     conflicting DIRECT/PROXY suffix policies.
 
 No third-party dependencies. Exit 0 = pass, 1 = problems found.
 """
@@ -124,6 +126,49 @@ def check_order(rules, name, problems):
             problems.append(f"{where} 网段排在 GEOIP 之后（局域网会漏判）: {rule['raw']}")
 
 
+def check_sections(rules, name, problems):
+    """Require exactly one CN GeoIP rule and one final fallback."""
+    geoip_cn = [
+        rule
+        for rule in rules
+        if rule["kind"] == "GEOIP" and target_of(rule) == "CN"
+    ]
+    finals = [rule for rule in rules if rule["kind"] == "FINAL"]
+
+    if len(geoip_cn) != 1:
+        problems.append(f"{name} 必须且只能有一条 GEOIP,CN")
+    if len(finals) != 1:
+        problems.append(f"{name} 必须且只能有一条 FINAL/MATCH")
+    elif policy_of(finals[0]) not in ("DIRECT", "PROXY"):
+        problems.append(
+            f"{name}:{finals[0]['line']} 兜底策略必须是 DIRECT 或 PROXY"
+        )
+
+    for rule in geoip_cn:
+        if policy_of(rule) != "DIRECT":
+            problems.append(
+                f"{name}:{rule['line']} GEOIP,CN 的出口策略必须是 DIRECT"
+            )
+
+
+def check_policy_conflicts(rules, name, problems):
+    """A domain suffix must not be assigned to both DIRECT and PROXY."""
+    suffix_policies = {}
+    for rule in rules:
+        if rule["kind"] != "DOMAIN-SUFFIX":
+            continue
+        target = target_of(rule).lower()
+        policy = policy_of(rule)
+        if policy not in ("DIRECT", "PROXY"):
+            continue
+        previous = suffix_policies.setdefault(target, policy)
+        if previous != policy:
+            problems.append(
+                f"{name}:{rule['line']} 与更早的 DOMAIN-SUFFIX,{target},{previous} "
+                f"策略冲突: {rule['raw']}"
+            )
+
+
 def sequence(rules):
     return [(rule["kind"], tuple(rule["parts"])) for rule in rules]
 
@@ -152,6 +197,8 @@ def main():
         check_duplicates(rules, name, problems)
         check_redundancy(rules, name, problems)
         check_order(rules, name, problems)
+        check_sections(rules, name, problems)
+        check_policy_conflicts(rules, name, problems)
 
     if problems:
         print(f"\n发现 {len(problems)} 个问题:")
