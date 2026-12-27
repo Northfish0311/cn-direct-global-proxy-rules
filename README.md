@@ -6,6 +6,17 @@
 
 ---
 
+## Shadowrocket 版本选择
+
+| Shadowrocket 配置 | 适用场景 | 导入链接 |
+|---|---|---|
+| **Northfish Privacy 201** · 隐私增强版 | 在小火箭中使用经代理转发的主备加密 DNS | [jsDelivr](https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@ios-201-dns/Northfish-Privacy-201.conf) · [GitHub Raw](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-201-dns/Northfish-Privacy-201.conf) |
+| **Northfish Classic 198** · 经典版 | 保留原有 DNS 设置，按原始规则分流 | [jsDelivr](https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@ios-198/Northfish-Classic-198.conf) · [GitHub Raw](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-198/Northfish-Classic-198.conf) |
+
+2026-12-27 · [更新说明与隐私边界](CHANGELOG.md)
+
+复制所选版本的链接，在小火箭的「配置」中从 URL 下载。原地址继续可用。`main/Shadowrocket.conf` 保持 198 条，已使用 201-DNS 的用户无需重新导入。
+
 ## Shadowrocket（小火箭）：照着做
 
 先准备好两样东西：**Shadowrocket App** 和 **能用的代理节点**。这个仓库只提供分流规则，不提供节点。
@@ -15,6 +26,8 @@
 在 Shadowrocket 首页选一个节点，把「全局路由」临时设为 **代理**，打开开关后试着访问 `google.com`。打不开就先检查节点；能打开后继续下一步。
 
 ### 2. 下载规则
+
+下面的默认链接对应 Classic 198。需要 Privacy 201 时，请使用上表中的 201 链接。
 
 点底部「配置」→ 右上角 `+` →「从 URL 下载」，粘贴下面任意一个链接后下载。国内网络先试第一条：
 
