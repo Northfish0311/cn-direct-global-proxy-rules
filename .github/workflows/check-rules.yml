@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - Shadowrocket.conf
+      - Northfish-Classic-198.conf
       - Stash.yaml
       - scripts/check_rules.py
       - scripts/explain.py
@@ -11,6 +12,7 @@ on:
   pull_request:
     paths:
       - Shadowrocket.conf
+      - Northfish-Classic-198.conf
       - Stash.yaml
       - scripts/check_rules.py
       - scripts/explain.py
@@ -22,5 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify named profile matches the legacy download
+        run: cmp Shadowrocket.conf Northfish-Classic-198.conf
       - name: Check rule parity, redundancy, order and syntax
         run: python3 scripts/check_rules.py
