@@ -28,7 +28,7 @@ class CheckRulesTests(unittest.TestCase):
             "fallback-dns-server = https://dns.google/dns-query#proxy=PROXY",
             content,
         )
-        self.assertIn("hijack-dns = 8.8.8.8:53,8.8.4.4:53", content)
+        self.assertIn("hijack-dns = 8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53,9.9.9.9:53", content)
         self.assertIn("udp-policy-not-supported-behaviour = REJECT", content)
 
     def test_section_check_requires_one_cn_and_final(self):

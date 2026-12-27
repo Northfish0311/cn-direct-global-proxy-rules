@@ -168,7 +168,7 @@ Shadowrocket 配置、Stash 规则片段和完整 Stash 配置的规则顺序一
 
 ### Shadowrocket（小火箭）
 
-`Shadowrocket.conf` 的 `[General]` 默认把 DoH 查询通过当前 `PROXY` 代理发送，并劫持常见的 Google 明文 DNS 地址，避免普通 DNS 查询直接发到本地网络；不支持代理转发的 UDP 设为 `REJECT`，防止静默直连。DoH 查询仍会被 DNS 服务商看到；代理或 DoH 不可用时会导致域名解析失败，而不是自动回退到明文 DNS。代理节点的域名解析和系统/应用自带的 DoH 不一定经过这些设置。
+`Shadowrocket.conf` 的 `[General]` 默认把 DoH 查询通过当前 `PROXY` 代理发送，并劫持 Google、Cloudflare 和 Quad9 的常见明文 DNS 地址，减少应用把代理网站的域名以 UDP/53 直接发到本地网络的机会；不支持代理转发的 UDP 设为 `REJECT`，防止静默直连。DoH 查询仍会被 DNS 服务商看到；代理或 DoH 不可用时会导致域名解析失败，而不是自动回退到明文 DNS。其他明文 DNS 地址、DoT、应用自带的 DoH、代理节点的域名解析仍需单独检查。这些规则不会伪装代理协议，也无法阻止代理服务商观察连接目标。
 
 如果你只把 `[Rule]` 合并进自己的配置，这些 `[General]` 设置不会自动生效。请先备份，再将对应设置合并到现有 `[General]`；不要重复添加同名键。
 
@@ -176,7 +176,7 @@ Shadowrocket 配置、Stash 规则片段和完整 Stash 配置的规则顺序一
 [General]
 dns-server = https://dns.google/dns-query#proxy=PROXY
 fallback-dns-server = https://dns.google/dns-query#proxy=PROXY
-hijack-dns = 8.8.8.8:53,8.8.4.4:53
+hijack-dns = 8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53,9.9.9.9:53
 udp-policy-not-supported-behaviour = REJECT
 ```
 
