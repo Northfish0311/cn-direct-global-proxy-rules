@@ -19,13 +19,13 @@
 点底部「配置」→ 右上角 `+` →「从 URL 下载」，粘贴下面任意一个链接后下载。国内网络先试第一条：
 
 ```
-https://cdn.jsdelivr.net/gh/Northfish0311/cn-direct-global-proxy-rules@main/Shadowrocket.conf
+https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/Shadowrocket.conf
 ```
 
 第一条下载不了，再试第二条：
 
 ```
-https://raw.githubusercontent.com/Northfish0311/cn-direct-global-proxy-rules/main/Shadowrocket.conf
+https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Shadowrocket.conf
 ```
 
 ### 3. 启用规则并开始分流
@@ -93,12 +93,12 @@ rules:
 仓库也提供完整模板 [Stash-Import.yaml](Stash-Import.yaml)。在配置列表的「导入」里点「从 URL 下载」，粘贴：
 
 ```
-https://cdn.jsdelivr.net/gh/Northfish0311/cn-direct-global-proxy-rules@main/Stash-Import.yaml
+https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/Stash-Import.yaml
 ```
 
 这会**新建一份配置**，不会沿用机场配置里的节点。模板本身也不含节点；未添加节点时，`PROXY` 组会拒绝连接，不会自动改为直连。导入后要把节点加入 `PROXY` 组并选中。因此，如果你已经有机场配置，请用上面的推荐方法。
 
-从文件导入：先[下载模板](https://raw.githubusercontent.com/Northfish0311/cn-direct-global-proxy-rules/main/Stash-Import.yaml)，再在「导入」里选择「从文件中导入」。
+从文件导入：先[下载模板](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Stash-Import.yaml)，再在「导入」里选择「从文件中导入」。
 
 ---
 
