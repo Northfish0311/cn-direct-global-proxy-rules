@@ -33,7 +33,10 @@ def load(path, name, problems, *, yaml_profile=False):
     in_rules = not yaml_profile
     for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
-        if not line or line.startswith("#") or line == "[Rule]":
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            in_rules = line == "[Rule]"
             continue
         if line == "rules:":
             if yaml_profile:
