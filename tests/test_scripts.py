@@ -15,10 +15,21 @@ class CheckRulesTests(unittest.TestCase):
         self.assertEqual(result, 0)
 
     def test_stash_import_profile_is_generated_from_rules(self):
-        self.assertEqual(
-            build_stash_profile.generate(),
-            build_stash_profile.OUTPUT.read_text(encoding="utf-8"),
+        content = build_stash_profile.generate()
+        self.assertEqual(content, build_stash_profile.OUTPUT.read_text(encoding="utf-8"))
+        self.assertIn("https://doh.pub/dns-query", content)
+        self.assertIn("respect-rules: true", content)
+        self.assertIn("      - REJECT\n", content)
+
+    def test_shadowrocket_config_has_encrypted_dns_and_rejects_unsupported_udp(self):
+        content = check_rules.CONF.read_text(encoding="utf-8")
+        self.assertIn("dns-server = https://dns.google/dns-query#proxy=PROXY", content)
+        self.assertIn(
+            "fallback-dns-server = https://dns.google/dns-query#proxy=PROXY",
+            content,
         )
+        self.assertIn("hijack-dns = 8.8.8.8:53,8.8.4.4:53", content)
+        self.assertIn("udp-policy-not-supported-behaviour = REJECT", content)
 
     def test_section_check_requires_one_cn_and_final(self):
         rules = [

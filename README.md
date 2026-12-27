@@ -47,6 +47,8 @@ https://raw.githubusercontent.com/Northfish0311/cn-direct-global-proxy-rules/mai
 
 ## Stash 用户
 
+从 URL/文件导入的完整配置会把 DNS 隐私设置和分流规则一起带上。DNS 设置属于配置顶层的 `dns:`，不是 `rules:` 里的规则；已有机场配置请按下方说明合并到现有 `dns:`，不要粘进规则列表。
+
 ### 已经有能用的机场配置？（推荐）
 
 **改现有配置，不要导入新配置。** 这样能保留你现有的机场节点：
@@ -59,6 +61,23 @@ https://raw.githubusercontent.com/Northfish0311/cn-direct-global-proxy-rules/mai
 6. 保存并启用这份备份配置。测试 `baidu.com` 能打开、`google.com` 走代理。
 
 **只要记住：保留机场配置，只换规则；`PROXY` 全部换成你自己的策略组名。**
+
+**想让 DNS 查询也经代理加密：** 在现有配置的 `dns:` 中合并下面设置。已有 `dns:` 时只合并这些字段，不要再加第二个 `dns:`。需先把规则里的 `PROXY` 换成机场策略组名。
+
+```yaml
+dns:
+  enable: true
+  respect-rules: true
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - https://doh.pub/dns-query
+    - https://dns.alidns.com/dns-query
+  proxy-server-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+```
 
 例如策略组叫 `🚀 节点选择`，最终规则应类似：
 
@@ -77,7 +96,7 @@ rules:
 https://cdn.jsdelivr.net/gh/Northfish0311/cn-direct-global-proxy-rules@main/Stash-Import.yaml
 ```
 
-这会**新建一份配置**，不会沿用机场配置里的节点。模板本身也不含节点，导入后必须另外添加节点才能代理流量。因此，如果你已经有机场配置，请用上面的推荐方法。
+这会**新建一份配置**，不会沿用机场配置里的节点。模板本身也不含节点；未添加节点时，`PROXY` 组会拒绝连接，不会自动改为直连。导入后要把节点加入 `PROXY` 组并选中。因此，如果你已经有机场配置，请用上面的推荐方法。
 
 从文件导入：先[下载模板](https://raw.githubusercontent.com/Northfish0311/cn-direct-global-proxy-rules/main/Stash-Import.yaml)，再在「导入」里选择「从文件中导入」。
 
@@ -141,22 +160,31 @@ Shadowrocket 配置、Stash 规则片段和完整 Stash 配置的规则顺序一
 
 - IPv6 的分流结果取决于客户端、GeoIP 数据库和当前网络。本规则不设置全局 IPv6 开关；要确认 IPv6 按预期直连或代理，请在客户端检查实际连接命中情况。
 - 国内域名列表是手工维护的。新出现的国内服务如果解析到海外 CDN，可能被兜底规则代理；遇到时加一条 `DOMAIN-SUFFIX` 即可。
-- 本仓库只提供规则片段，不含 DNS 防污染配置。
+- `Stash.yaml` 是纯规则片段，不包含 DNS 设置；完整 Stash 模板与 Shadowrocket 配置包含加密 DNS 设置。
 
-## DNS 与规则范围
+## 隐私与安全说明
 
-本仓库只提供流量分流规则，不设置 DNS 上游、DNS 劫持或 DoH，也不修改路由器/热点的 DNS。`GEOIP,CN` 按目标 IP 的 GeoIP 归属匹配；域名先经过上面的域名规则，未命中时才可能走到 GeoIP 规则。此时错误的 DNS 结果可能让规则选错出口或造成连接失败。已列出的国外服务规则只覆盖清单中的域名，不等于所有国外域名都被保护。
+默认分流会让 `DIRECT` 网站直接连接，`PROXY` 网站经你选的代理连接。代理连接时，本地 Wi-Fi/运营商通常只能看到你连接的代理服务器，**但不能保证完全隐藏访问目标**：直连网站仍可能从目的 IP 或 TLS 域名信息被识别；代理服务商能看到你连接的目标服务器；DNS 服务商能看到发给它的域名查询；应用自带的加密 DNS、遥测和连接特征也不一定由本规则接管。HTTPS 通常会加密页面内容，但不等于隐藏所有元数据。
 
-### Shadowrocket 可选 DoH 设置
+### Shadowrocket（小火箭）
 
-如需给 Shadowrocket 使用 DoH，请在当前启用配置的 `[General]` 段检查并编辑已有的 `dns-server` 项；不要把设置写入本仓库的 `[Rule]` 片段，也不要重复添加相同键。先备份原配置。
+`Shadowrocket.conf` 的 `[General]` 默认把 DoH 查询通过当前 `PROXY` 代理发送，并劫持常见的 Google 明文 DNS 地址，避免普通 DNS 查询直接发到本地网络；不支持代理转发的 UDP 设为 `REJECT`，防止静默直连。DoH 查询仍会被 DNS 服务商看到；代理或 DoH 不可用时会导致域名解析失败，而不是自动回退到明文 DNS。代理节点的域名解析和系统/应用自带的 DoH 不一定经过这些设置。
+
+如果你只把 `[Rule]` 合并进自己的配置，这些 `[General]` 设置不会自动生效。请先备份，再将对应设置合并到现有 `[General]`；不要重复添加同名键。
 
 ```ini
 [General]
-dns-server = https://doh.pub/dns-query
+dns-server = https://dns.google/dns-query#proxy=PROXY
+fallback-dns-server = https://dns.google/dns-query#proxy=PROXY
+hijack-dns = 8.8.8.8:53,8.8.4.4:53
+udp-policy-not-supported-behaviour = REJECT
 ```
 
-DoH 会加密客户端到所选解析器之间的 DNS 查询传输，降低途中被篡改的风险；它不能保证解析器返回的结果一定正确，而且解析器仍能看到查询。该设置只影响由 Shadowrocket 处理的 DNS 请求，不会替 Stash（使用其完整配置中的 `dns:` 设置）或使用独立 DoH 的应用配置 DNS。修改后应检查解析结果与规则命中；若解析失败，恢复备份中的原 `dns-server` 值。
+### Stash
+
+完整的 `Stash-Import.yaml` 使用 DoH，并通过 `respect-rules` 让 DNS 查询按规则走代理；解析 DoH 服务域名和代理节点域名所需的 bootstrap DNS 仍使用配置的数字 IP DNS 服务器。`PROXY` 组默认 `REJECT`，添加并选中自己的节点后才联网，不会在未配置代理时意外直连。已有配置用户若想启用相同 DNS 隐私设置，需在原 `dns:` 中合并模板中的 DNS 项；不要重复创建 `dns:`，也不要把整份模板覆盖到机场配置上。
+
+`GEOIP,CN` 按目标 IP 的 GeoIP 归属匹配；未命中域名规则时，错误的 DNS 结果仍可能导致误选出口或连接失败。规则清单也不覆盖所有国外域名。
 
 ## Apple 更新域名来源
 
