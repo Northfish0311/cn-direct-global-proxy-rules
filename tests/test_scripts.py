@@ -1,3 +1,4 @@
+import configparser
 import io
 import ipaddress
 import tempfile
@@ -17,19 +18,73 @@ class CheckRulesTests(unittest.TestCase):
     def test_stash_import_profile_is_generated_from_rules(self):
         content = build_stash_profile.generate()
         self.assertEqual(content, build_stash_profile.OUTPUT.read_text(encoding="utf-8"))
-        self.assertIn("https://doh.pub/dns-query", content)
-        self.assertIn("respect-rules: true", content)
+        self.assertIn("  follow-rule: true\n", content)
+        self.assertIn("  nameserver:\n    - https://1.1.1.1/dns-query\n  proxy-server-nameserver:", content)
         self.assertIn("      - REJECT\n", content)
 
     def test_shadowrocket_config_has_encrypted_dns_and_rejects_unsupported_udp(self):
         content = check_rules.CONF.read_text(encoding="utf-8")
-        self.assertIn("dns-server = https://dns.google/dns-query#proxy=PROXY", content)
-        self.assertIn(
-            "fallback-dns-server = https://dns.google/dns-query#proxy=PROXY",
-            content,
-        )
-        self.assertIn("hijack-dns = 8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53,9.9.9.9:53", content)
-        self.assertIn("udp-policy-not-supported-behaviour = REJECT", content)
+        parser = configparser.ConfigParser(interpolation=None)
+        parser.read_string(content.split("[Rule]", 1)[0])
+        general = parser["General"]
+        for key in ("dns-server", "fallback-dns-server"):
+            self.assertEqual(general[key], "https://dns.google/dns-query#proxy")
+        self.assertTrue(general.getboolean("dns-direct-system"))
+        self.assertIs(general.getboolean("always-ip-address"), False)
+        self.assertEqual(general["udp-policy-not-supported-behaviour"], "REJECT")
+        self.assertTrue({"8.8.8.8:53", "8.8.4.4:53", "1.1.1.1:53",
+                         "1.0.0.1:53", "9.9.9.9:53"} <= set(general["hijack-dns"].split(",")))
+
+    def test_dns_exceptions_match_only_explicit_direct_domains(self):
+        rules = explain.load(check_rules.YAML)
+        expected = {("+." if r["kind"] == "DOMAIN-SUFFIX" else "") + r["parts"][0]
+                    for r in rules if r["kind"] in ("DOMAIN", "DOMAIN-SUFFIX")
+                    and r["parts"][1] == "DIRECT"}
+        block = build_stash_profile.generate().split("  nameserver-policy:\n")[1].split("proxies:")[0]
+        actual = [line.split("'")[1] for line in block.splitlines()]
+        self.assertCountEqual(actual, expected)
+        self.assertIn("gs.apple.com", actual)
+        self.assertNotIn("+.apple.com", actual)
+        self.assertIn("+.cn", actual)
+
+    def test_proxy_endpoints_and_direct_exceptions_win_before_geoip(self):
+        cases = {
+            "api.openai.com": "PROXY", "ws.chatgpt.com": "PROXY",
+            "files.oaiusercontent.com": "PROXY", "a.oaistatsig.com": "PROXY",
+            "cdn.openaimerge.com": "PROXY", "github.com": "PROXY",
+            "dns.google": "PROXY", "google.cn": "DIRECT",
+            "gs.apple.com": "DIRECT", "www.baidu.com": "DIRECT",
+        }
+        for path in (check_rules.CONF, check_rules.YAML, build_stash_profile.OUTPUT):
+            rules = explain.load(path)
+            early = rules[:next(i for i, r in enumerate(rules) if r["kind"] == "GEOIP")]
+            for host, policy in cases.items():
+                with self.subTest(file=path.name, host=host):
+                    first = next((r for r in early if explain.match_domain(host, r)[0]), None)
+                    self.assertIsNotNone(first)
+                    self.assertEqual(check_rules.policy_of(first), policy)
+            ip = ipaddress.ip_address("1.1.1.1")
+            first = next((r for r in early if explain.match_ip(ip, r)[0]), None)
+            self.assertIsNotNone(first)
+            self.assertEqual(first["parts"], ["1.1.1.1/32", "PROXY", "no-resolve"])
+
+    def test_privacy_regressions_fail_lint(self):
+        cases = [
+            ("FINAL,PROXY", "FINAL,DIRECT", check_rules.check_sections, "兜底策略"),
+            ("IP-CIDR,10.0.0.0/8,DIRECT,no-resolve", "IP-CIDR,10.0.0.0/8,DIRECT",
+             check_rules.check_order, "缺少 no-resolve"),
+            ("[Rule]", "[Rule]\nDOMAIN-KEYWORD,openai,DIRECT",
+             check_rules.check_policy_conflicts, "先命中"),
+        ]
+        original = check_rules.CONF.read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "broken.conf"
+            for before, after, check, expected in cases:
+                with self.subTest(regression=after):
+                    path.write_text(original.replace(before, after), encoding="utf-8")
+                    problems = []
+                    check(check_rules.load(path, path.name, problems), path.name, problems)
+                    self.assertTrue(any(expected in p for p in problems), problems)
 
     def test_section_check_requires_one_cn_and_final(self):
         rules = [

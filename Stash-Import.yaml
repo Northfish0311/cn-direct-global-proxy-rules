@@ -7,16 +7,119 @@ dns:
   enable: true
   ipv6: true
   enhanced-mode: fake-ip
-  respect-rules: true
+  follow-rule: true
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
   nameserver:
-    - https://doh.pub/dns-query
-    - https://dns.alidns.com/dns-query
+    - https://1.1.1.1/dns-query
   proxy-server-nameserver:
     - 223.5.5.5
     - 119.29.29.29
+  # Keep the original resolvers for explicitly direct domains only.
+  nameserver-policy:
+    'appldnld.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'configuration.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'gdmf.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'gg.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'gs.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'ig.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'mesu.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'oscdn.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'osrecovery.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'skl.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'swcdn.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'swdist.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'swdownload.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'swscan.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'updates-http.cdn-apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'updates.cdn-apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'xp.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'gdmf-ados.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'gsra.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'wkms-public.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'fcs-keys-pub-prod.cdn-apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.local': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.lan': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    'captive.apple.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.cn': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.baidu.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.bdstatic.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.qq.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.weixin.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.wechat.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.tenpay.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.alipay.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.alibaba.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.alicdn.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.aliyuncs.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.aliyun.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.taobao.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.tmall.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.jd.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.360buyimg.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.pinduoduo.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.meituan.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.dianping.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.ele.me': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.ctrip.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.amap.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.autonavi.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.bilibili.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.bilivideo.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.hdslb.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.douyin.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.douyinpic.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.ixigua.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.zhihu.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.zhimg.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.xiaohongshu.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.xhs.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.weibo.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.douban.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.doubanio.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.163.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.126.net': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.netease.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.iqiyi.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.youku.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.qqmusic.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.kugou.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.smzdm.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.mi.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.huawei.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.csdn.net': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.gitee.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.dingtalk.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.kuaishou.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.douyu.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.huya.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.mgtv.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.acfun.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.ximalaya.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.sohu.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.sogou.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.sina.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.ifeng.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.36kr.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.ithome.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.cnblogs.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.segmentfault.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.oschina.net': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.jianshu.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.vip.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.yangkeduo.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.suning.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.qunar.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.ly.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.didiglobal.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.xunlei.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.qidian.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.mydrivers.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.vivo.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.oppo.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.lenovo.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
+    '+.honor.com': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]
 proxies: []
 proxy-groups:
   - name: PROXY
@@ -204,6 +307,8 @@ rules:
   - DOMAIN-SUFFIX,githubassets.com,PROXY
   - DOMAIN-SUFFIX,openai.com,PROXY
   - DOMAIN-SUFFIX,chatgpt.com,PROXY
+  - DOMAIN-SUFFIX,oaistatsig.com,PROXY
+  - DOMAIN,cdn.openaimerge.com,PROXY
   - DOMAIN-SUFFIX,anthropic.com,PROXY
   - DOMAIN-SUFFIX,claude.ai,PROXY
   - DOMAIN-SUFFIX,telegram.org,PROXY
@@ -317,6 +422,9 @@ rules:
   - DOMAIN-SUFFIX,dw.com,PROXY
 
   - DOMAIN-SUFFIX,voanews.com,PROXY
+
+  # 默认 DoH 上游。只匹配目标 IP，避免为判断网段先解析域名。
+  - IP-CIDR,1.1.1.1/32,PROXY,no-resolve
 
   # ---------- 5. 国内 IP 兜底直连 ----------
   - GEOIP,CN,DIRECT

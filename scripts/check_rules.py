@@ -9,8 +9,7 @@ Checks, in order:
      before GEOIP,CN (DNS pollution would otherwise send blocked domains to a
      fake CN IP and match GEOIP,DIRECT).
   5. Syntax: known rule types, comma parts, policy, valid domain and CIDR.
-  6. Section invariants: exactly one GEOIP,CN rule, one final fallback, and no
-     conflicting DIRECT/PROXY suffix policies.
+  6. Keep the PROXY fallback and catch earlier rules shadowing proxy targets.
 
 No third-party dependencies. Exit 0 = pass, 1 = problems found.
 """
@@ -159,6 +158,8 @@ def check_order(rules, name, problems):
             problems.append(f"{where} 代理域名排在 GEOIP 之后（DNS 污染会误判直连）: {rule['raw']}")
         if index > geoip_index and rule["kind"].startswith("IP-CIDR"):
             problems.append(f"{where} 网段排在 GEOIP 之后（局域网会漏判）: {rule['raw']}")
+        if rule["kind"].startswith("IP-CIDR") and rule["parts"][2:] != ["no-resolve"]:
+            problems.append(f"{where} 网段规则缺少 no-resolve，可能提前发起 DNS 查询")
 
 
 def check_sections(rules, name, problems):
@@ -174,9 +175,9 @@ def check_sections(rules, name, problems):
         problems.append(f"{name} 必须且只能有一条 GEOIP,CN")
     if len(finals) != 1:
         problems.append(f"{name} 必须且只能有一条 FINAL/MATCH")
-    elif policy_of(finals[0]) not in ("DIRECT", "PROXY"):
+    elif policy_of(finals[0]) != "PROXY":
         problems.append(
-            f"{name}:{finals[0]['line']} 兜底策略必须是 DIRECT 或 PROXY"
+            f"{name}:{finals[0]['line']} 兜底策略必须是 PROXY"
         )
 
     for rule in geoip_cn:
@@ -187,12 +188,26 @@ def check_sections(rules, name, problems):
 
 
 def check_policy_conflicts(rules, name, problems):
-    """A domain suffix must not be assigned to both DIRECT and PROXY."""
+    """Flag conflicting suffixes and earlier direct matches on proxy host names."""
     suffix_policies = {}
+    direct = []
     for rule in rules:
+        kind = rule["kind"]
+        target = target_of(rule).lower()
+        if kind.startswith("DOMAIN") and policy_of(rule) == "DIRECT":
+            direct.append(rule)
+        if kind in ("DOMAIN", "DOMAIN-SUFFIX") and policy_of(rule) == "PROXY":
+            for prior in direct:
+                key = target_of(prior).lower()
+                if ((prior["kind"] == "DOMAIN-KEYWORD" and key in target)
+                        or (prior["kind"] == "DOMAIN" and key == target)):
+                    problems.append(
+                        f"{name}:{rule['line']} 代理域名 {target} 先命中第 "
+                        f"{prior['line']} 行直连策略: {prior['raw']}"
+                    )
+                    break
         if rule["kind"] != "DOMAIN-SUFFIX":
             continue
-        target = target_of(rule).lower()
         policy = policy_of(rule)
         if policy not in ("DIRECT", "PROXY"):
             continue

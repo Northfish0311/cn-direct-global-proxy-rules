@@ -19,16 +19,19 @@ dns:
   enable: true
   ipv6: true
   enhanced-mode: fake-ip
-  respect-rules: true
+  follow-rule: true
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
   nameserver:
-    - https://doh.pub/dns-query
-    - https://dns.alidns.com/dns-query
+    - https://1.1.1.1/dns-query
   proxy-server-nameserver:
     - 223.5.5.5
     - 119.29.29.29
+  # Keep the original resolvers for explicitly direct domains only.
+  nameserver-policy:
+"""
+GROUPS = """\
 proxies: []
 proxy-groups:
   - name: PROXY
@@ -39,12 +42,26 @@ proxy-groups:
 """
 
 
+def direct_dns_rules(rules: str) -> str:
+    """Mirror DIRECT exact/suffix rules, without widening exact host exceptions."""
+    lines = []
+    for raw in rules.splitlines():
+        line = raw.strip()
+        if not line.startswith(("- DOMAIN,", "- DOMAIN-SUFFIX,")):
+            continue
+        kind, host, policy = (s.strip() for s in line[2:].split(","))
+        if policy == "DIRECT":
+            key = "+." + host if kind == "DOMAIN-SUFFIX" else host
+            lines.append(f"    '{key}': [https://doh.pub/dns-query, https://dns.alidns.com/dns-query]")
+    return "".join(line + "\n" for line in lines)
+
+
 def generate() -> str:
     source = SOURCE.read_text(encoding="utf-8")
     _, separator, rules = source.partition("rules:\n")
     if not separator:
         raise ValueError(f"{SOURCE.name} has no rules: section")
-    return HEADER + "rules:\n" + rules.rstrip() + "\n"
+    return HEADER + direct_dns_rules(rules) + GROUPS + "rules:\n" + rules.rstrip() + "\n"
 
 
 def main() -> int:

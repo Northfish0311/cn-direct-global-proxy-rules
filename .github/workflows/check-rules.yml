@@ -5,17 +5,22 @@ on:
     paths:
       - Shadowrocket.conf
       - Stash.yaml
-      - scripts/check_rules.py
-      - scripts/explain.py
+      - Stash-Import.yaml
+      - scripts/*.py
+      - tests/**/*.py
       - .github/workflows/check-rules.yml
   pull_request:
     paths:
       - Shadowrocket.conf
       - Stash.yaml
-      - scripts/check_rules.py
-      - scripts/explain.py
+      - Stash-Import.yaml
+      - scripts/*.py
+      - tests/**/*.py
       - .github/workflows/check-rules.yml
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   lint:
@@ -24,3 +29,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check rule parity, redundancy, order and syntax
         run: python3 scripts/check_rules.py
+      - name: Check generated Stash profile including DNS and groups
+        run: python3 scripts/build_stash_profile.py --check
+      - name: Run routing and privacy tests
+        run: python3 -m unittest discover -s tests -v
