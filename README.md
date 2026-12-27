@@ -40,11 +40,29 @@ https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-
 
 原地址继续可用，`main/Shadowrocket.conf` 保持 198 条。已导入旧版的用户可以继续使用原配置。[查看更新说明与隐私边界](CHANGELOG.md)
 
+### 历史版本对照
+
+**Northfish Legacy 195** 是 2026 年 12 月 26 日晚 23:22 前主分支使用的配置。它比 Classic 198 少三条 Google 相关代理规则。两版的直连规则一致。
+
+```text
+https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/archive/Northfish-Legacy-195.conf
+```
+
+[195 版 GitHub Raw 备用地址](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/archive/Northfish-Legacy-195.conf) · [版本差异与原始提交](CHANGELOG.md)
+
+**Northfish Legacy 202** 是同日中午的早期配置，含七条已被 `.cn` 规则覆盖的直连规则。数字代表规则数，202 早于 195 和 198。
+
+```text
+https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/archive/Northfish-Legacy-202.conf
+```
+
+[202 版 GitHub Raw 备用地址](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/archive/Northfish-Legacy-202.conf)
+
 ## 启用配置
 
 若不确定节点是否可用，可先在首页选择节点，临时把「全局路由」设为「代理」并访问 `google.com`。确认能打开后，按下面的步骤切回「配置」。
 
-1. 在「配置」列表中选中刚下载的 `Northfish-Privacy-201.conf` 或 `Northfish-Classic-198.conf`，确认旁边出现勾选标记。
+1. 在「配置」列表中按照文件名选中刚下载的版本，确认旁边出现勾选标记。
 2. 回到首页，选择可用节点，把「全局路由」设为「配置」，打开连接开关。首次使用时按系统提示允许添加 VPN 配置。
 
 ### 确认设置成功
