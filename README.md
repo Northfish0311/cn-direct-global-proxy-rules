@@ -6,46 +6,48 @@
 
 ---
 
-## Shadowrocket 版本选择
+## Shadowrocket 导入地址
 
-| Shadowrocket 配置 | 适用场景 | 导入链接 |
-|---|---|---|
-| **Northfish Privacy 201** · 隐私增强版 | 在小火箭中使用经代理转发的主备加密 DNS | [jsDelivr](https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@ios-201-dns/Northfish-Privacy-201.conf) · [GitHub Raw](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-201-dns/Northfish-Privacy-201.conf) |
-| **Northfish Classic 198** · 经典版 | 保留原有 DNS 设置，按原始规则分流 | [jsDelivr](https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@ios-198/Northfish-Classic-198.conf) · [GitHub Raw](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-198/Northfish-Classic-198.conf) |
+在小火箭中打开「配置」→「＋」→「从 URL 下载」。选一个版本，复制下方完整地址。主地址下载失败时，再试同一版本的备用地址。
 
-2026-12-27 · [更新说明与隐私边界](CHANGELOG.md)
+### Northfish Privacy 201 · 隐私增强版
 
-复制所选版本的链接，在小火箭的「配置」中从 URL 下载。原地址继续可用。`main/Shadowrocket.conf` 保持 198 条，已使用 201-DNS 的用户无需重新导入。
+主备加密 DNS 均经默认代理节点转发。
 
-## Shadowrocket（小火箭）：照着做
-
-先准备好两样东西：**Shadowrocket App** 和 **能用的代理节点**。这个仓库只提供分流规则，不提供节点。
-
-### 1. 先确认节点能用
-
-在 Shadowrocket 首页选一个节点，把「全局路由」临时设为 **代理**，打开开关后试着访问 `google.com`。打不开就先检查节点；能打开后继续下一步。
-
-### 2. 下载规则
-
-下面的默认链接对应 Classic 198。需要 Privacy 201 时，请使用上表中的 201 链接。
-
-点底部「配置」→ 右上角 `+` →「从 URL 下载」，粘贴下面任意一个链接后下载。国内网络先试第一条：
-
-```
-https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/Shadowrocket.conf
+```text
+https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@ios-201-dns/Northfish-Privacy-201.conf
 ```
 
-第一条下载不了，再试第二条：
+GitHub Raw 备用地址
 
+```text
+https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-201-dns/Northfish-Privacy-201.conf
 ```
-https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Shadowrocket.conf
+
+### Northfish Classic 198 · 经典版
+
+保留原有 DNS 设置，使用最初的 198 条规则。
+
+```text
+https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@ios-198/Northfish-Classic-198.conf
 ```
 
-### 3. 启用规则并开始分流
+GitHub Raw 备用地址
 
-下载后回到配置列表，**点一下 `Shadowrocket.conf`，看到旁边出现 ✔️**。然后回首页，选好节点，把「全局路由」设为 **配置**，打开顶部开关。第一次会询问添加 VPN 配置，点「允许」。
+```text
+https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-198/Northfish-Classic-198.conf
+```
 
-### 4. 确认设置成功
+原地址继续可用，`main/Shadowrocket.conf` 保持 198 条。已导入旧版的用户可以继续使用原配置。[查看更新说明与隐私边界](CHANGELOG.md)
+
+## 启用配置
+
+若不确定节点是否可用，可先在首页选择节点，临时把「全局路由」设为「代理」并访问 `google.com`。确认能打开后，按下面的步骤切回「配置」。
+
+1. 在「配置」列表中选中刚下载的 `Northfish-Privacy-201.conf` 或 `Northfish-Classic-198.conf`，确认旁边出现勾选标记。
+2. 回到首页，选择可用节点，把「全局路由」设为「配置」，打开连接开关。首次使用时按系统提示允许添加 VPN 配置。
+
+### 确认设置成功
 
 | 打开 | 正常结果 |
 |---|---|
