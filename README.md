@@ -39,7 +39,7 @@ https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main
 | `https://ip.sb` | 显示国外 IP |
 | `baidu.com` | 能正常打开 |
 
-两项都正常，就设置好了：**国内直连，国外走代理**。
+这两项可检查基本连通性。要确认实际出口，请在连接记录里核对目标主机、命中的规则和最终节点。
 
 **以后更新：** 回到「配置」→ `+` →「从 URL 下载」，重新下载并启用配置。
 
@@ -168,12 +168,15 @@ Shadowrocket 配置、Stash 规则片段和完整 Stash 配置的规则顺序一
 
 ### Shadowrocket（小火箭）
 
-`Shadowrocket.conf` 的 `[General]` 默认把 DoH 查询通过当前 `PROXY` 代理发送，并劫持 Google、Cloudflare 和 Quad9 的常见明文 DNS 地址，减少应用把代理网站的域名以 UDP/53 直接发到本地网络的机会；不支持代理转发的 UDP 设为 `REJECT`，防止静默直连。DoH 查询仍会被 DNS 服务商看到；代理或 DoH 不可用时会导致域名解析失败，而不是自动回退到明文 DNS。其他明文 DNS 地址、DoT、应用自带的 DoH、代理节点的域名解析仍需单独检查。这些规则不会伪装代理协议，也无法阻止代理服务商观察连接目标。
+明确命中 `DIRECT` 的域名使用系统 DNS。这样国内网页和视频 CDN 可以按当前网络就近解析，系统解析器也能看到这些查询。代理域名通常交给代理解析。需要客户端判断目标 IP 的请求仍采用原来的代理 DoH 配置。仅命中 `GEOIP,CN` 的连接要先取得 IP，无法提前按直连域名处理。
+
+主、备用 DoH 指向同一服务。节点或解析服务异常时两者都可能超时。`hijack-dns` 只接管列出的五个地址的 53 端口。节点不支持 UDP 时仍然拒绝请求，避免代理流量静默直连。应用自带的 DNS 和代理节点本身的解析路径需要单独核对。参见 [Shadowrocket 社区手册](https://github.com/LOWERTOP/Shadowrocket/wiki#通用)。
 
 如果你只把 `[Rule]` 合并进自己的配置，这些 `[General]` 设置不会自动生效。请先备份，再将对应设置合并到现有 `[General]`；不要重复添加同名键。
 
 ```ini
 [General]
+dns-direct-system = true
 dns-server = https://dns.google/dns-query#proxy=PROXY
 fallback-dns-server = https://dns.google/dns-query#proxy=PROXY
 hijack-dns = 8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53,9.9.9.9:53

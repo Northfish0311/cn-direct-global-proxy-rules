@@ -1,3 +1,4 @@
+import configparser
 import io
 import ipaddress
 import tempfile
@@ -23,11 +24,12 @@ class CheckRulesTests(unittest.TestCase):
 
     def test_shadowrocket_config_has_encrypted_dns_and_rejects_unsupported_udp(self):
         content = check_rules.CONF.read_text(encoding="utf-8")
-        self.assertIn("dns-server = https://dns.google/dns-query#proxy=PROXY", content)
-        self.assertIn(
-            "fallback-dns-server = https://dns.google/dns-query#proxy=PROXY",
-            content,
-        )
+        parser = configparser.ConfigParser(interpolation=None)
+        parser.read_string(content.split("[Rule]", 1)[0])
+        general = parser["General"]
+        self.assertTrue(general.getboolean("dns-direct-system"))
+        for key in ("dns-server", "fallback-dns-server"):
+            self.assertEqual(general[key], "https://dns.google/dns-query#proxy=PROXY")
         self.assertIn("hijack-dns = 8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53,9.9.9.9:53", content)
         self.assertIn("udp-policy-not-supported-behaviour = REJECT", content)
 
