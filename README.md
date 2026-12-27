@@ -1,8 +1,12 @@
 # Shadowrocket 与 Stash 分流规则
 
+**Shadowrocket 版本选择**　[201 条 DNS 测试版](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-201-dns/Shadowrocket.conf) · [198 条最初版](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-198/Shadowrocket.conf)
+
 一份给 Shadowrocket（小火箭）和 Stash 用的分流规则：**国内网站直连，国外网站走代理，Apple 系统更新直连**。
 
 选择 [Shadowrocket 配置](Shadowrocket.conf)、[Stash 完整模板](Stash-Import.yaml) 或 [Stash 纯规则](Stash.yaml)。请自备节点。只有前两份包含 DNS 设置。
+
+已有两个稳定节点、想给视频流量增加备用线路时，可参考[双节点示例与测试方法](docs/node-fallback.md)。默认配置保留手动选择，不会自动探测订阅里的节点。
 
 ---
 
@@ -19,13 +23,13 @@
 点底部「配置」→ 右上角 `+` →「从 URL 下载」，粘贴下面任意一个链接后下载。国内网络先试第一条：
 
 ```
-https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/Shadowrocket.conf
+https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@ios-201-dns/Shadowrocket.conf
 ```
 
 第一条下载不了，再试第二条：
 
 ```
-https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Shadowrocket.conf
+https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-201-dns/Shadowrocket.conf
 ```
 
 ### 3. 启用规则并开始分流
@@ -79,12 +83,12 @@ rules:
 仓库也提供完整模板 [Stash-Import.yaml](Stash-Import.yaml)。在配置列表的「导入」里点「从 URL 下载」，粘贴：
 
 ```
-https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/Stash-Import.yaml
+https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@ios-201-dns/Stash-Import.yaml
 ```
 
 这会**新建一份配置**，不会沿用机场配置里的节点。模板本身也不含节点；未添加节点时，`PROXY` 组会拒绝连接，不会自动改为直连。导入后要把节点加入 `PROXY` 组并选中。因此，如果你已经有机场配置，请用上面的推荐方法。
 
-从文件导入：先[下载模板](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Stash-Import.yaml)，再在「导入」里选择「从文件中导入」。
+从文件导入：先[下载模板](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-201-dns/Stash-Import.yaml)，再在「导入」里选择「从文件中导入」。
 
 ---
 
@@ -154,7 +158,7 @@ Shadowrocket 配置、Stash 规则片段和完整 Stash 配置的规则顺序一
 
 ### Shadowrocket（小火箭）
 
-按 [Shadowrocket 社区手册](https://github.com/LOWERTOP/Shadowrocket/wiki#通用)，明确直连的域名通过 `dns-direct-system = true` 使用系统 DNS，系统解析器能看到这些查询。代理域名通常交给代理解析。`always-ip-address = false` 避免强制对全部目标做本地解析。需要查 IP 再分流时，主、备用 DNS 都用 `#proxy` 指定经当前默认节点访问 Google DoH。两项共用一个服务，故障时可能一起失败。节点自身的域名仍可能使用系统 DNS。
+按 [Shadowrocket 社区手册](https://github.com/LOWERTOP/Shadowrocket/wiki#通用)，明确直连的域名通过 `dns-direct-system = true` 使用系统 DNS，系统解析器能看到这些查询。代理域名通常交给代理解析。`always-ip-address = false` 避免强制对全部目标做本地解析。需要由客户端查询 IP 再分流时，默认经当前节点访问 Google DoH。按社区手册，覆写查询失败或超过 2 秒时启用备用 DNS。备用使用 [Cloudflare DoH](https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/make-api-requests/)，同样指定 `#proxy`。发生回退时，第二家解析服务也会收到查询。两者依赖同一个节点，节点断线时仍会失败。节点自身的域名仍可能使用系统 DNS。
 
 `hijack-dns` 只覆盖列出的 5 个地址的 53 端口。代理不支持 UDP 时配置要求拒绝该请求。应用内置的其他 DNS、已有连接和系统例外需要另行验证。
 
@@ -165,7 +169,7 @@ Shadowrocket 配置、Stash 规则片段和完整 Stash 配置的规则顺序一
 dns-direct-system = true
 always-ip-address = false
 dns-server = https://dns.google/dns-query#proxy
-fallback-dns-server = https://dns.google/dns-query#proxy
+fallback-dns-server = https://cloudflare-dns.com/dns-query#proxy
 hijack-dns = 8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53,9.9.9.9:53
 udp-policy-not-supported-behaviour = REJECT
 ```

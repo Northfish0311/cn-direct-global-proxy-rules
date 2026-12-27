@@ -3,6 +3,8 @@ name: Check rules
 on:
   push:
     paths:
+      - README.md
+      - docs/node-fallback.md
       - Shadowrocket.conf
       - Stash.yaml
       - Stash-Import.yaml
@@ -11,6 +13,8 @@ on:
       - .github/workflows/check-rules.yml
   pull_request:
     paths:
+      - README.md
+      - docs/node-fallback.md
       - Shadowrocket.conf
       - Stash.yaml
       - Stash-Import.yaml

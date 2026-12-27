@@ -27,13 +27,31 @@ class CheckRulesTests(unittest.TestCase):
         parser = configparser.ConfigParser(interpolation=None)
         parser.read_string(content.split("[Rule]", 1)[0])
         general = parser["General"]
-        for key in ("dns-server", "fallback-dns-server"):
-            self.assertEqual(general[key], "https://dns.google/dns-query#proxy")
+        self.assertEqual(general["dns-server"], "https://dns.google/dns-query#proxy")
+        self.assertEqual(general["fallback-dns-server"], "https://cloudflare-dns.com/dns-query#proxy")
         self.assertTrue(general.getboolean("dns-direct-system"))
         self.assertIs(general.getboolean("always-ip-address"), False)
         self.assertEqual(general["udp-policy-not-supported-behaviour"], "REJECT")
         self.assertTrue({"8.8.8.8:53", "8.8.4.4:53", "1.1.1.1:53",
                          "1.0.0.1:53", "9.9.9.9:53"} <= set(general["hijack-dns"].split(",")))
+
+    def test_shadowrocket_documented_dns_matches_profile(self):
+        general = check_rules.CONF.read_text(encoding="utf-8").split("[Rule]", 1)[0].strip()
+        readme = (check_rules.CONF.parent / "README.md").read_text(encoding="utf-8")
+        self.assertIn("```ini\n" + general + "\n```", readme)
+
+    def test_optional_video_group_replaces_only_first_matching_proxy_rules(self):
+        guide = (check_rules.CONF.parent / "docs/node-fallback.md").read_text(encoding="utf-8")
+        examples = [line for line in guide.splitlines() if line.startswith("DOMAIN-SUFFIX,")]
+        self.assertEqual(len(set(examples)), 4)
+        for path in (check_rules.CONF, check_rules.YAML, build_stash_profile.OUTPUT):
+            rules = explain.load(path)
+            for example in examples:
+                kind, host, group = example.split(",")
+                self.assertEqual(group, "VideoBackup")
+                with self.subTest(file=path.name, host=host):
+                    first = next(r for r in rules if explain.match_domain("www." + host, r)[0])
+                    self.assertEqual((first["kind"], first["parts"]), (kind, [host, "PROXY"]))
 
     def test_dns_exceptions_match_only_explicit_direct_domains(self):
         rules = explain.load(check_rules.YAML)
