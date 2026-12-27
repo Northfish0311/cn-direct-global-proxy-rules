@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Build the importable Stash profile from the canonical rule snippet."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE = ROOT / "Stash.yaml"
+OUTPUT = ROOT / "Stash-Import.yaml"
+HEADER = """# Complete Stash profile generated from Stash.yaml rules.
+# This template contains no proxy nodes or subscription URL.
+mode: rule
+log-level: info
+ipv6: true
+proxies: []
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies:
+      - DIRECT
+
+"""
+
+
+def generate() -> str:
+    source = SOURCE.read_text(encoding="utf-8")
+    _, separator, rules = source.partition("rules:\n")
+    if not separator:
+        raise ValueError(f"{SOURCE.name} has no rules: section")
+    return HEADER + "rules:\n" + rules.rstrip() + "\n"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="fail if the committed profile is not up to date",
+    )
+    args = parser.parse_args()
+    content = generate()
+
+    if args.check:
+        if not OUTPUT.is_file() or OUTPUT.read_text(encoding="utf-8") != content:
+            print(f"{OUTPUT.name} is out of date; run python3 scripts/build_stash_profile.py")
+            return 1
+        print(f"{OUTPUT.name} is up to date")
+        return 0
+
+    OUTPUT.write_text(content, encoding="utf-8")
+    print(f"Generated {OUTPUT.name}")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (OSError, ValueError) as error:
+        print(error, file=sys.stderr)
+        raise SystemExit(1) from error

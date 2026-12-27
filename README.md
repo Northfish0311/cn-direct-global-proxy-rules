@@ -47,18 +47,20 @@ https://raw.githubusercontent.com/Northfish0311/cn-direct-global-proxy-rules/mai
 
 ## Stash 用户
 
-> **先说结论：** Stash 需要你已经有一份能用的配置和代理节点。如果你没有配置、也不熟悉 YAML，建议先用上面的 Shadowrocket 方法；这个仓库不包含节点，也不是完整的 Stash 配置。
+### 已经有能用的机场配置？（推荐）
 
-### 跟着做
+**改现有配置，不要导入新配置。** 这样能保留你现有的机场节点：
 
-1. 在 Stash 打开你正在使用的配置，先复制一份备份。
-2. 在配置里找到 `proxy-groups:`，记下你平时选节点的策略组名称。比如它叫 `🚀 节点选择`，名称就必须完全照抄。
-3. 打开仓库里的 [Stash.yaml](Stash.yaml)，复制 `rules:` 下面所有以 `- ` 开头的规则。
-4. 回到你自己的配置，找到 `rules:`，删掉它下面旧的规则列表，再粘贴刚才复制的规则。**保留你自己的 `rules:` 这一行，不要重复粘贴 `rules:` 标题。**
-5. 用编辑器的“全部替换”，把规则里的 `,PROXY` 全部替换成 `,🚀 节点选择`（换成第 2 步记下的实际名称）。`DIRECT` 不用改。**不是只改最后一行。**
-6. 保存并在 Stash 里启用这份配置，选好节点后测试：国内网站应直连，国外网站应走代理。
+1. 在「配置列表」选中你正在用的机场配置，点「复制当前配置」，给副本起名（例如 `OPNANA-分流`）。原配置保留不动。
+2. 选中这个副本，点「编辑」进入文本编辑。
+3. 找到 `proxy-groups:`，记下你平时选节点的组名；例如 `name: 🚀 节点选择`，组名就是 `🚀 节点选择`。
+4. 找到 `rules:`，用仓库 [Stash.yaml](Stash.yaml) 中 `rules:` 下的规则替换旧规则。保留你自己的 `rules:` 标题。
+5. 把规则里所有 `,PROXY` 全部替换成刚才记下的组名，例如替换成 `,🚀 节点选择`；`DIRECT` 不用改。
+6. 保存并启用这份备份配置。测试 `baidu.com` 能打开、`google.com` 走代理。
 
-例如，策略组叫 `🚀 节点选择` 时，规则应这样写：
+**只要记住：保留机场配置，只换规则；`PROXY` 全部换成你自己的策略组名。**
+
+例如策略组叫 `🚀 节点选择`，最终规则应类似：
 
 ```yaml
 rules:
@@ -67,7 +69,17 @@ rules:
   - MATCH,🚀 节点选择
 ```
 
-如果出现“找不到策略组”或 YAML 格式错误，优先检查第 2 步的名称是否完全一致，以及缩进有没有被改乱。拿不准时恢复备份，避免整份配置无法启用。
+### 想从 URL/文件导入？
+
+仓库也提供完整模板 [Stash-Import.yaml](Stash-Import.yaml)。在配置列表的「导入」里点「从 URL 下载」，粘贴：
+
+```
+https://cdn.jsdelivr.net/gh/Northfish0311/cn-direct-global-proxy-rules@main/Stash-Import.yaml
+```
+
+这会**新建一份配置**，不会沿用机场配置里的节点。模板本身也不含节点，导入后必须另外添加节点才能代理流量。因此，如果你已经有机场配置，请用上面的推荐方法。
+
+从文件导入：先[下载模板](https://raw.githubusercontent.com/Northfish0311/cn-direct-global-proxy-rules/main/Stash-Import.yaml)，再在「导入」里选择「从文件中导入」。
 
 ---
 
@@ -76,14 +88,17 @@ rules:
 **Q：配置下载失败 / 一直转圈**
 国内直连 raw.githubusercontent.com 经常超时。换 jsDelivr 链接；还不行就挂上节点再下载。
 
-**Q：全都走了代理，百度也很慢**
+**Q：Shadowrocket 里全都走了代理，百度也很慢**
 「全局路由」选成了「代理」。改成「配置」。
 
-**Q：全都直连，国外网站打不开**
-配置没打勾，或者「全局路由」还是「直连」。回第 2、3 步检查。
+**Q：Shadowrocket 里全都直连，国外网站打不开**
+配置没打勾，或者「全局路由」还是「直连」。回 Shadowrocket 第 3 步检查。
 
 **Q：Stash 提示 `PROXY` 找不到**
-规则里的 `PROXY` 只是占位名称。按上面的第 5 步，把所有 `,PROXY` 一次全部替换成你配置里的策略组名称。Shadowrocket 用户通常不用改。
+在现有机场配置中使用规则时，把规则里的所有 `,PROXY` 都换成该配置里的策略组名称。Shadowrocket 用户通常不用改。
+
+**Q：Stash 导入后国外网站还是直连**
+模板不带节点。确认已经把自己的节点添加到 `PROXY` 策略组并选中；如果在机场配置副本中使用规则，确认所有 `,PROXY` 都已换成机场配置里的策略组名。
 
 **Q：我是机场订阅生成的配置，改了会被覆盖吗**
 会。订阅更新会重写配置文件，手改的规则会丢。两个办法：① 订阅更新后重新导入一次；② 用 Shadowrocket 的「本地配置」单独维护规则。
@@ -98,7 +113,7 @@ rules:
 
 ## 规则结构（进阶）
 
-两份文件顺序一致，自上而下匹配，命中即停：
+Shadowrocket 配置、Stash 规则片段和完整 Stash 配置的规则顺序一致，自上而下匹配，命中即停：
 
 1. **Apple 系统更新主机**（21 个 `DOMAIN`）——只放官方公开的更新/恢复主机，不整域直连 `apple.com`
 2. **局域网 / 本机**——`192.168.0.0/16` 等私有网段直连，避免 NAS、投屏、打印机被代理
@@ -188,21 +203,27 @@ python scripts/check_apple_hosts.py
 
 ## 本地工具
 
-两个脚本都在 `scripts/`，只用 Python 标准库，无需安装依赖。
+脚本都在 `scripts/`，只用 Python 标准库，无需安装依赖。
 
-### `check_rules.py` —— 两个文件的体检
+### `check_rules.py` —— 检查规则是否同步
 
 ```bash
 python scripts/check_rules.py
 ```
 
-检查六项：两文件规则**序列一致**（yaml 的 `MATCH` 对应 conf 的 `FINAL`）、无重复条目、
+检查 Shadowrocket 配置、Stash 规则片段、完整 Stash 配置三者的规则**序列一致**（yaml 的 `MATCH` 对应 conf 的 `FINAL`）、无重复条目、
 无被更早 `DOMAIN-SUFFIX` 覆盖的**冗余条目**（例如 `.cn` 已由 `DOMAIN-SUFFIX,cn` 覆盖，
 就不必再写 `12306.cn`）、**顺序**（代理域名和网段必须在 `GEOIP,CN` 之前，`FINAL/MATCH` 必须在最后）、
 以及未知规则行、字段数、`DIRECT/PROXY` 策略、CIDR 地址族和国家码等**语法**；同时校验 `GEOIP,CN`、
 兜底规则和后缀策略冲突。
 
 推送时 GitHub Actions（`.github/workflows/check-rules.yml`）会自动跑同一份检查，不通过就红。
+
+完整 Stash 配置由 `Stash.yaml` 生成；规则有更新时运行：
+
+```bash
+python scripts/build_stash_profile.py
+```
 
 ### `explain.py` —— 查一个域名会走哪条规则
 

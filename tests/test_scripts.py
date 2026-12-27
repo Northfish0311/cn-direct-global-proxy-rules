@@ -5,7 +5,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from scripts import check_rules, explain
+from scripts import build_stash_profile, check_rules, explain
 
 
 class CheckRulesTests(unittest.TestCase):
@@ -13,6 +13,12 @@ class CheckRulesTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             result = check_rules.main()
         self.assertEqual(result, 0)
+
+    def test_stash_import_profile_is_generated_from_rules(self):
+        self.assertEqual(
+            build_stash_profile.generate(),
+            build_stash_profile.OUTPUT.read_text(encoding="utf-8"),
+        )
 
     def test_section_check_requires_one_cn_and_final(self):
         rules = [

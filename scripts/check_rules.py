@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Lint the split-routing rules in Shadowrocket.conf and Stash.yaml.
+"""Lint the split-routing rules in Shadowrocket.conf and Stash profiles.
 
 Checks, in order:
-  1. Both files carry the same rule sequence (yaml MATCH == conf FINAL).
+  1. All rule files carry the same sequence (yaml MATCH == conf FINAL).
   2. No duplicate rules.
   3. No DOMAIN-SUFFIX / DOMAIN already covered by an earlier DOMAIN-SUFFIX.
   4. Ordering: FINAL/MATCH is last; every proxy domain and every CIDR comes
@@ -27,12 +27,19 @@ RULE_RE = re.compile(r"^(?:-\s*)?(DOMAIN(?:-SUFFIX|-KEYWORD)?|IP-CIDR6?|GEOIP|FI
 DOMAIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$")
 
 
-def load(path, name, problems):
+def load(path, name, problems, *, yaml_profile=False):
     """Return the rule list of one file with line numbers and normalized kind."""
     rules = []
+    in_rules = not yaml_profile
     for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
-        if not line or line.startswith("#") or line in ("[Rule]", "rules:"):
+        if not line or line.startswith("#") or line == "[Rule]":
+            continue
+        if line == "rules:":
+            if yaml_profile:
+                in_rules = True
+            continue
+        if not in_rules:
             continue
         match = RULE_RE.match(line)
         if not match:
@@ -202,22 +209,43 @@ def main():
     problems = []
     conf = load(CONF, "Shadowrocket.conf", problems)
     yaml = load(YAML, "Stash.yaml", problems)
+    stash_profile = load(
+        ROOT / "Stash-Import.yaml",
+        "Stash-Import.yaml",
+        problems,
+        yaml_profile=True,
+    )
     print(f"Shadowrocket.conf: {len(conf)} 条规则")
     print(f"Stash.yaml:        {len(yaml)} 条规则")
+    print(f"Stash-Import.yaml: {len(stash_profile)} 条规则")
 
-    if sequence(conf) != sequence(yaml):
-        problems.append("两个文件的规则序列不一致（顺序或内容不同，MATCH 对应 FINAL）")
-        a, b = sequence(conf), sequence(yaml)
-        for i, (left, right) in enumerate(zip(a, b)):
-            if left != right:
-                problems.append(f"  首个差异在第 {i + 1} 条: conf={left} yaml={right}")
-                break
-        if len(a) != len(b):
-            problems.append(f"  条数不同: conf={len(a)} yaml={len(b)}")
-    else:
-        print("两文件规则序列: 一致")
+    reference = sequence(conf)
+    for rules, name in (
+        (yaml, "Stash.yaml"),
+        (stash_profile, "Stash-Import.yaml"),
+    ):
+        if sequence(rules) != reference:
+            problems.append(f"{name} 与 Shadowrocket.conf 的规则序列不一致")
+            actual = sequence(rules)
+            for i, (expected, found) in enumerate(zip(reference, actual)):
+                if expected != found:
+                    problems.append(
+                        f"  首个差异在第 {i + 1} 条: "
+                        f"conf={expected} {name}={found}"
+                    )
+                    break
+            if len(reference) != len(actual):
+                problems.append(
+                    f"  条数不同: conf={len(reference)} {name}={len(actual)}"
+                )
+    if not any("规则序列不一致" in problem for problem in problems):
+        print("三份文件规则序列: 一致")
 
-    for rules, name in ((conf, "Shadowrocket.conf"), (yaml, "Stash.yaml")):
+    for rules, name in (
+        (conf, "Shadowrocket.conf"),
+        (yaml, "Stash.yaml"),
+        (stash_profile, "Stash-Import.yaml"),
+    ):
         check_syntax(rules, name, problems)
         check_duplicates(rules, name, problems)
         check_redundancy(rules, name, problems)
