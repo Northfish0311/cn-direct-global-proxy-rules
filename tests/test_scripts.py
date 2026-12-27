@@ -21,15 +21,14 @@ class CheckRulesTests(unittest.TestCase):
         self.assertIn("respect-rules: true", content)
         self.assertIn("      - REJECT\n", content)
 
-    def test_shadowrocket_config_has_encrypted_dns_and_rejects_unsupported_udp(self):
+    def test_shadowrocket_only_sets_routing_rules(self):
         content = check_rules.CONF.read_text(encoding="utf-8")
-        self.assertIn("dns-server = https://dns.google/dns-query#proxy=PROXY", content)
-        self.assertIn(
-            "fallback-dns-server = https://dns.google/dns-query#proxy=PROXY",
-            content,
-        )
-        self.assertIn("hijack-dns = 8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53,9.9.9.9:53", content)
-        self.assertIn("udp-policy-not-supported-behaviour = REJECT", content)
+        active = [line.strip() for line in content.splitlines()
+                  if line.strip() and not line.lstrip().startswith("#")]
+        self.assertEqual(active[0], "[Rule]")
+        self.assertEqual([line for line in active if line.startswith("[")], ["[Rule]"])
+        self.assertEqual(active[-1], "FINAL,PROXY")
+        self.assertFalse(any("=" in line for line in active))
 
     def test_section_check_requires_one_cn_and_final(self):
         rules = [

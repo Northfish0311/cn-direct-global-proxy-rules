@@ -160,7 +160,7 @@ Shadowrocket 配置、Stash 规则片段和完整 Stash 配置的规则顺序一
 
 - IPv6 的分流结果取决于客户端、GeoIP 数据库和当前网络。本规则不设置全局 IPv6 开关；要确认 IPv6 按预期直连或代理，请在客户端检查实际连接命中情况。
 - 国内域名列表是手工维护的。新出现的国内服务如果解析到海外 CDN，可能被兜底规则代理；遇到时加一条 `DOMAIN-SUFFIX` 即可。
-- `Stash.yaml` 是纯规则片段，不包含 DNS 设置；完整 Stash 模板与 Shadowrocket 配置包含加密 DNS 设置。
+- `Shadowrocket.conf` 和 `Stash.yaml` 只提供分流规则。完整的 `Stash-Import.yaml` 另外包含 DNS 设置。
 
 ## 隐私与安全说明
 
@@ -168,17 +168,9 @@ Shadowrocket 配置、Stash 规则片段和完整 Stash 配置的规则顺序一
 
 ### Shadowrocket（小火箭）
 
-`Shadowrocket.conf` 的 `[General]` 默认把 DoH 查询通过当前 `PROXY` 代理发送，并劫持 Google、Cloudflare 和 Quad9 的常见明文 DNS 地址，减少应用把代理网站的域名以 UDP/53 直接发到本地网络的机会；不支持代理转发的 UDP 设为 `REJECT`，防止静默直连。DoH 查询仍会被 DNS 服务商看到；代理或 DoH 不可用时会导致域名解析失败，而不是自动回退到明文 DNS。其他明文 DNS 地址、DoT、应用自带的 DoH、代理节点的域名解析仍需单独检查。这些规则不会伪装代理协议，也无法阻止代理服务商观察连接目标。
+主配置只包含 `[Rule]`，DNS、UDP 和 QUIC 沿用客户端及其他已启用配置的设置。规则本身不强制 DNS 经过代理，也不指定节点无法转发 UDP 时的处理方式。
 
-如果你只把 `[Rule]` 合并进自己的配置，这些 `[General]` 设置不会自动生效。请先备份，再将对应设置合并到现有 `[General]`；不要重复添加同名键。
-
-```ini
-[General]
-dns-server = https://dns.google/dns-query#proxy=PROXY
-fallback-dns-server = https://dns.google/dns-query#proxy=PROXY
-hijack-dns = 8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53,9.9.9.9:53
-udp-policy-not-supported-behaviour = REJECT
-```
+从旧版或测试版切换时，请重新下载并选中完整的 `Shadowrocket.conf`。只替换 `[Rule]` 会保留原有的 `[General]` 设置。可在配置编辑器中确认文件以 `[Rule]` 开头。
 
 ### Stash
 
