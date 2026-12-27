@@ -4,9 +4,8 @@
 
 按北京时间列出主分支的变更。以下时间来自 Git 提交，无法据此确定手机当时的下载时间、缓存或实际启用的配置。
 
-| 12 月 26 日 | 配置 | 相对上一版的改动 |
+| 12 月 26 日 | 配置 | 分流规则 |
 | --- | --- | --- |
-| 12:36:19 | [Legacy 202](archive/Northfish-Legacy-202.conf) · [原始提交](https://github.com/Northfish0311/shadowrocket-stash-cn-rules/blob/41aee5bedbda27e87094ba37507e998261d4f05d/Shadowrocket.conf) | 当天首份配置，119 条直连、83 条代理 |
 | 12:57:46 | [Legacy 195](archive/Northfish-Legacy-195.conf) · [原始提交](https://github.com/Northfish0311/shadowrocket-stash-cn-rules/blob/16863379c90f5d1b195f0df82f6ad08322457767/Shadowrocket.conf) | 去掉 7 条已被 `DOMAIN-SUFFIX,cn,DIRECT` 覆盖的直连规则。到 [23:15 的提交](https://github.com/Northfish0311/shadowrocket-stash-cn-rules/blob/257326f998cd25bcdc05d6b849a474e48a6bb456/Shadowrocket.conf) 仍为同一文件 |
 | 23:22:56 | [Classic 198](https://github.com/Northfish0311/shadowrocket-stash-cn-rules/blob/49e22b1411410dca328770ea0186ae898378c1f3/Shadowrocket.conf) | 保留 112 条直连规则，增加 3 条代理规则 |
 

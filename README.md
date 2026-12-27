@@ -50,14 +50,6 @@ https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/archi
 
 [195 版 GitHub Raw 备用地址](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/archive/Northfish-Legacy-195.conf) · [版本差异与原始提交](CHANGELOG.md)
 
-**Northfish Legacy 202** 是同日中午的早期配置，含七条已被 `.cn` 规则覆盖的直连规则。数字代表规则数，202 早于 195 和 198。
-
-```text
-https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/archive/Northfish-Legacy-202.conf
-```
-
-[202 版 GitHub Raw 备用地址](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/archive/Northfish-Legacy-202.conf)
-
 ## 启用配置
 
 若不确定节点是否可用，可先在首页选择节点，临时把「全局路由」设为「代理」并访问 `google.com`。确认能打开后，按下面的步骤切回「配置」。
