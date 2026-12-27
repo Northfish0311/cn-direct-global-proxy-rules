@@ -47,6 +47,14 @@ https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-
 
 这两项用于初步检查连通性。要确认具体域名的出口和 DNS 路径，请看下方的[隐私验证步骤](#怎样验证代理路径)。
 
+### iPhone 上确认 201 版实际生效
+
+1. 在「配置」列表选中 `Northfish-Privacy-201.conf`，确认勾选标记，再把首页「全局路由」设为「配置」。只下载文件不会启用规则。[Reddit 上有用户排查分流异常，最后发现漏了「使用配置」](https://www.reddit.com/r/dumbclub/comments/1gtwz2m/)。
+2. 关闭正在测试的网页，重新打开 `chatgpt.com`、`github.com` 和 `baidu.com`。在小火箭「数据」或「连接」记录中核对前两者命中 `PROXY`、后者命中 `DIRECT`，并核对实际节点。只看 `ip.sb` 的出口 IP 无法证明每个域名都按规则走。
+3. 如要确认 DNS 隐私，用自己管理的路由器或网关查看同一时段是否出现代理域名的明文 DNS 查询。直连域名使用系统 DNS 是本配置的预期行为，通用的 DNS 泄漏网页可能同时显示直连查询，不能单凭其结果判断代理域名泄漏。[Reddit 上的 Shadowrocket DNS 案例](https://www.reddit.com/r/dumbclub/comments/13v9o2d/)也说明，修改 DNS 参数后仍需检查实际路径。
+
+这三步检查路由和 DNS 路径，不能代替同网络、同节点下的速度对照。遇到异常先记录命中规则、节点和时间，再与 198 或 195 版比较。保持 `always-ip-address = false`，因为设为 `true` 会强制所有域名使用本地 DNS 解析，可能偏离代理域名尽量避免本地解析的目标。[参数说明](https://github.com/LOWERTOP/Shadowrocket/wiki)。
+
 **以后更新：** 回到「配置」→ `+` →「从 URL 下载」，重新下载并启用配置。
 
 ---
