@@ -1,10 +1,12 @@
-# Shadowrocket 与 Stash 分流规则
+# Northfish Privacy 201 · 隐私增强版
 
-**Shadowrocket 版本选择**　[201 条 DNS 测试版](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-201-dns/Shadowrocket.conf) · [198 条最初版](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-198/Shadowrocket.conf)
+[隐私增强版 201](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-201-dns/Northfish-Privacy-201.conf) · [经典版 198](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-198/Northfish-Classic-198.conf)
+
+本分支的 `Northfish-Privacy-201.conf` 和 `Shadowrocket.conf` 内容相同。原地址继续可用，已导入的配置无需更换。[查看更新说明](https://github.com/Northfish0311/shadowrocket-stash-cn-rules/blob/main/CHANGELOG.md)
 
 一份给 Shadowrocket（小火箭）和 Stash 用的分流规则：**国内网站直连，国外网站走代理，Apple 系统更新直连**。
 
-选择 [Shadowrocket 配置](Shadowrocket.conf)、[Stash 完整模板](Stash-Import.yaml) 或 [Stash 纯规则](Stash.yaml)。请自备节点。只有前两份包含 DNS 设置。
+选择 [Shadowrocket 配置](Northfish-Privacy-201.conf)、[Stash 完整模板](Stash-Import.yaml) 或 [Stash 纯规则](Stash.yaml)。请自备节点。只有前两份包含 DNS 设置。
 
 已有两个稳定节点、想给视频流量增加备用线路时，可参考[双节点示例与测试方法](docs/node-fallback.md)。默认配置保留手动选择，不会自动探测订阅里的节点。
 
@@ -23,18 +25,18 @@
 点底部「配置」→ 右上角 `+` →「从 URL 下载」，粘贴下面任意一个链接后下载。国内网络先试第一条：
 
 ```
-https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@ios-201-dns/Shadowrocket.conf
+https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@ios-201-dns/Northfish-Privacy-201.conf
 ```
 
 第一条下载不了，再试第二条：
 
 ```
-https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-201-dns/Shadowrocket.conf
+https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-201-dns/Northfish-Privacy-201.conf
 ```
 
 ### 3. 启用规则并开始分流
 
-下载后回到配置列表，**点一下 `Shadowrocket.conf`，看到旁边出现 ✔️**。然后回首页，选好节点，把「全局路由」设为 **配置**，打开顶部开关。第一次会询问添加 VPN 配置，点「允许」。
+下载后回到配置列表，**点一下 `Northfish-Privacy-201.conf`，看到旁边出现 ✔️**。然后回首页，选好节点，把「全局路由」设为 **配置**，打开顶部开关。第一次会询问添加 VPN 配置，点「允许」。
 
 ### 4. 确认设置成功
 
