@@ -2,13 +2,27 @@
 
 [隐私增强版 201](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-201-dns/Northfish-Privacy-201.conf) · [经典版 198](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-198/Northfish-Classic-198.conf)
 
-本分支的 `Northfish-Privacy-201.conf` 和 `Shadowrocket.conf` 内容相同。原地址继续可用，已导入的配置无需更换。[查看更新说明](https://github.com/Northfish0311/shadowrocket-stash-cn-rules/blob/main/CHANGELOG.md)
+本分支的 `Northfish-Privacy-201.conf` 和 `Shadowrocket.conf` 内容相同。已导入旧版的用户可以沿用原地址，重新下载并选中新配置。需要对照测试时，请先保留旧版副本。
 
 一份给 Shadowrocket（小火箭）和 Stash 用的分流规则：**国内网站直连，国外网站走代理，Apple 系统更新直连**。
 
 选择 [Shadowrocket 配置](Northfish-Privacy-201.conf)、[Stash 完整模板](Stash-Import.yaml) 或 [Stash 纯规则](Stash.yaml)。请自备节点。只有前两份包含 DNS 设置。
 
 已有两个稳定节点、想给视频流量增加备用线路时，可参考[双节点示例与测试方法](docs/node-fallback.md)。默认配置保留手动选择，不会自动探测订阅里的节点。
+
+## 201 版更新 · 2026-12-28
+
+以下三个主机现在直接命中 `PROXY`，无需先按 IP 归属决定出口。只匹配表中的完整主机名。
+
+| 主机 | 用途 |
+|---|---|
+| `www.youtube-nocookie.com` | [YouTube 隐私增强模式的嵌入播放器](https://support.google.com/youtube/answer/171780?hl=en) |
+| `github-cloud.s3.amazonaws.com` | [GitHub LFS 文件传输](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#communication-requirements-for-github-hosted-runners) |
+| `cloudflare-dns.com` | [Cloudflare DoH](https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/make-api-requests/) 的主机名。小火箭备用 DNS 原本已指定 `#proxy`，本次补充的是按域名匹配的连接规则 |
+
+与[上一版 201](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/79d82b0ec237cc6c414c77ae65bbce0f63dbdf32/Northfish-Privacy-201.conf)相比，112 条直连规则、DNS 设置和 UDP 策略保持不变。`google.com`、`googleapis.com`、`googleusercontent.com` 及子域继续由已有的 `DOMAIN-KEYWORD,google,PROXY` 覆盖，省下三条重复规则。视频主备示例仍保留独立的 `googlevideo.com` 规则。
+
+下载后可在文件中搜索 `DOMAIN,www.youtube-nocookie.com,PROXY` 确认版本。测试时固定网络、节点和视频清晰度，按旧版、新版、旧版的顺序比较首次出画时间、缓冲次数和同一文件的下载速度。规则命中无法证明实际速度或 DNS 路径。
 
 ---
 
@@ -82,7 +96,7 @@ https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-
 
 ```yaml
 rules:
-  - DOMAIN-SUFFIX,google.com,🚀 节点选择
+  - DOMAIN-KEYWORD,google,🚀 节点选择
   - IP-CIDR,1.1.1.1/32,🚀 节点选择,no-resolve
   - GEOIP,CN,DIRECT
   - MATCH,🚀 节点选择
@@ -255,8 +269,9 @@ python scripts/check_rules.py
 检查 Shadowrocket 配置、Stash 规则片段、完整 Stash 配置三者的规则**序列一致**（yaml 的 `MATCH` 对应 conf 的 `FINAL`）、无重复条目、
 无被更早 `DOMAIN-SUFFIX` 覆盖的**冗余条目**（例如 `.cn` 已由 `DOMAIN-SUFFIX,cn` 覆盖，
 就不必再写 `12306.cn`）、**顺序**（代理域名和网段必须在 `GEOIP,CN` 之前，`FINAL/MATCH` 必须在最后）、
-以及未知规则行、字段数、`DIRECT/PROXY` 策略、CIDR 地址族和国家码等**语法**；同时校验 `GEOIP,CN`、
-兜底规则和后缀策略冲突。
+以及未知规则行、字段数、`DIRECT/PROXY` 策略、域名和 CIDR 地址族等**语法**。
+
+检查器还会阻止直连 DNS 例外与明确代理的主机重叠，拦截超出本地或共享地址范围的直连网段。最后两条必须依次为 `GEOIP,CN,DIRECT` 和 `FINAL,PROXY`，Stash 使用 `MATCH,PROXY`。
 
 修改规则、生成器或测试时，GitHub Actions 同时检查规则、生成的完整模板和单元测试。静态检查验证配置内容，客户端导入和网络路径需另行验证。
 
@@ -275,19 +290,19 @@ python scripts/build_stash_profile.py
 
 ```bash
 python scripts/explain.py baidu.com      # → DIRECT（命中哪条、第几行都会打印）
-python scripts/explain.py discord.net    # 没命中域名规则时，提示 GEOIP 判定和 DNS 污染误判的风险
+python scripts/explain.py unlisted.example  # 需要 IP 归属信息时显示“出口待定”
 python scripts/explain.py 1.1.1.1        # 按 IP 匹配网段规则
 python scripts/explain.py github.com -f Stash.yaml
 ```
 
-排查「这个站为什么走了代理 / 为什么打不开」时，先跑它，比翻规则文件快。
+工具只读本地文件。遇到需要解析或查询 IP 归属的规则时，工具会停在该行。实际出口请核对客户端的连接记录。
 
 ## 怎么加一条规则
 
-1. **两个文件同步改**，加在相同位置——顺序必须一致，否则 CI 会红
-2. 国内站放 `3 / 3b` 段（`DIRECT`），被墙服务放 `4 / 4b` 段（`PROXY`）
-3. 不要加被更早后缀覆盖的条目（已有 `DOMAIN-SUFFIX,cn` 就别写 `xxx.cn`）
-4. 本地跑 `python scripts/check_rules.py` 确认通过，再提交推送
+1. 同步修改 `Shadowrocket.conf` 和 `Stash.yaml`，保持顺序一致。国内域名放在第 3 或 3b 段，代理域名放在第 4 或 4b 段。
+2. 先检查已有后缀和关键字是否已覆盖目标域名。共享云服务优先使用精确的 `DOMAIN`。
+3. 将 `Shadowrocket.conf` 原样复制为 `Northfish-Privacy-201.conf`，运行 `python scripts/build_stash_profile.py` 更新完整模板。
+4. 运行 `python scripts/check_rules.py` 和 `python -m unittest discover -s tests`，检查输出后再提交。
 
 ---
 ## 参考规则集

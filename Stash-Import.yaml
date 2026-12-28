@@ -289,10 +289,7 @@ rules:
   - DOMAIN-SUFFIX,honor.com,DIRECT
 
   # ---------- 4. 已知国外服务（代理） ----------
-  - DOMAIN-SUFFIX,google.com,PROXY
-  - DOMAIN-SUFFIX,googleapis.com,PROXY
   - DOMAIN-SUFFIX,gstatic.com,PROXY
-  - DOMAIN-SUFFIX,googleusercontent.com,PROXY
   - DOMAIN-SUFFIX,gvt1.com,PROXY
   - DOMAIN-SUFFIX,ggpht.com,PROXY
   - DOMAIN-SUFFIX,googlevideo.com,PROXY
@@ -300,11 +297,13 @@ rules:
   - DOMAIN-SUFFIX,googlemail.com,PROXY
   - DOMAIN-KEYWORD,google,PROXY
   - DOMAIN-SUFFIX,youtube.com,PROXY
+  - DOMAIN,www.youtube-nocookie.com,PROXY
   - DOMAIN-SUFFIX,youtu.be,PROXY
   - DOMAIN-SUFFIX,ytimg.com,PROXY
   - DOMAIN-SUFFIX,github.com,PROXY
   - DOMAIN-SUFFIX,githubusercontent.com,PROXY
   - DOMAIN-SUFFIX,githubassets.com,PROXY
+  - DOMAIN,github-cloud.s3.amazonaws.com,PROXY
   - DOMAIN-SUFFIX,openai.com,PROXY
   - DOMAIN-SUFFIX,chatgpt.com,PROXY
   - DOMAIN-SUFFIX,oaistatsig.com,PROXY
@@ -338,6 +337,7 @@ rules:
   - DOMAIN-SUFFIX,stripe.com,PROXY
   - DOMAIN-SUFFIX,aws.amazon.com,PROXY
   - DOMAIN-SUFFIX,cloudflare.com,PROXY
+  - DOMAIN,cloudflare-dns.com,PROXY
 
   # ---------- 4b. 常见被墙服务补充（代理，2026-12 更新） ----------
 

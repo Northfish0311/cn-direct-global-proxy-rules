@@ -6,9 +6,8 @@
     python scripts/explain.py 1.1.1.1
     python scripts/explain.py github.com -f Stash.yaml
 
-For a domain, IP-CIDR and GEOIP rules are skipped because they need a resolved
-address; the output says so when nothing else matched (that path is where DNS
-pollution can misroute a blocked domain, see fq-book).
+For a domain, stop at the first rule requiring an unknown IP or GeoIP result.
+Like the repository's profiles, a no-resolve CIDR can match a literal IP.
 """
 import argparse
 import ipaddress
@@ -60,10 +59,12 @@ def match_ip(address, rule):
     return hit, f"落在 {network}" if hit else ""
 
 
-def explain(value, path):
-    rules = load(path)
+def explain(value, path, rules=None):
+    if rules is None:
+        rules = load(path)
     print(f"文件: {path.name}（{len(rules)} 条规则，自上而下命中即停）")
 
+    value = value.strip()
     try:
         address = ipaddress.ip_address(value)
     except ValueError:
@@ -85,21 +86,17 @@ def explain(value, path):
         print("  ➡️  没有命中任何规则")
         return
 
-    host = value.strip().lower().rstrip(".")
+    host = value.lower().rstrip(".")
     print(f"输入: {host}（按域名判定）")
-    skipped_geoip = False
     for rule in rules:
-        if rule["kind"] in ("IP-CIDR", "IP-CIDR6"):
-            continue
-        if rule["kind"] == "GEOIP":
-            skipped_geoip = True
-            continue
+        if rule["kind"] in ("IP-CIDR", "IP-CIDR6", "GEOIP"):
+            if "no-resolve" in rule["parts"][2:]:
+                continue
+            print(f"  出口待定，需先检查 {rule['raw']}（{path.name}:{rule['line']}）")
+            print("  离线检查没有目标 IP 或归属信息。请在客户端核对实际匹配记录。")
+            return
         if rule["kind"] == "FINAL":
-            print(f"  ➡️  没命中域名规则，落到 {rule['raw']}（{path.name}:{rule['line']}）")
-            if skipped_geoip:
-                print("     之后先按 GEOIP,CN 判定：解析到国内 IP → 直连，国外 IP → 代理。")
-                print("     ⚠️ 如果这是被墙域名且 DNS 被污染到假国内 IP，会被误判直连（见 fq-book）；")
-                print("        确认被墙的话，建议在 4/4b 段补一条 DOMAIN-SUFFIX 规则。")
+            print(f"  命中兜底规则 {rule['raw']}（{path.name}:{rule['line']}）")
             return
         hit, why = match_domain(host, rule)
         if hit:
@@ -133,8 +130,9 @@ def main():
         print(f"错误：找不到规则文件 {path}", file=sys.stderr)
         return 2
 
+    rules = load(path)
     for value in args.values:
-        explain(value, path)
+        explain(value, path, rules)
     return 0
 
 

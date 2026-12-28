@@ -15,6 +15,11 @@ class CheckRulesTests(unittest.TestCase):
             result = check_rules.main()
         self.assertEqual(result, 0)
 
+    def test_privacy_201_downloads_are_identical(self):
+        named = check_rules.CONF.with_name("Northfish-Privacy-201.conf")
+        self.assertEqual(named.read_bytes(), check_rules.CONF.read_bytes())
+        self.assertEqual(len(explain.load(named)), 201)
+
     def test_stash_import_profile_is_generated_from_rules(self):
         content = build_stash_profile.generate()
         self.assertEqual(content, build_stash_profile.OUTPUT.read_text(encoding="utf-8"))
@@ -42,15 +47,16 @@ class CheckRulesTests(unittest.TestCase):
 
     def test_optional_video_group_replaces_only_first_matching_proxy_rules(self):
         guide = (check_rules.CONF.parent / "docs/node-fallback.md").read_text(encoding="utf-8")
-        examples = [line for line in guide.splitlines() if line.startswith("DOMAIN-SUFFIX,")]
-        self.assertEqual(len(set(examples)), 4)
+        examples = [line for line in guide.splitlines() if line.startswith(("DOMAIN-SUFFIX,", "DOMAIN,"))]
+        self.assertEqual(len(set(examples)), 5)
         for path in (check_rules.CONF, check_rules.YAML, build_stash_profile.OUTPUT):
             rules = explain.load(path)
             for example in examples:
                 kind, host, group = example.split(",")
                 self.assertEqual(group, "VideoBackup")
                 with self.subTest(file=path.name, host=host):
-                    first = next(r for r in rules if explain.match_domain("www." + host, r)[0])
+                    probe = host if kind == "DOMAIN" else "www." + host
+                    first = next(r for r in rules if explain.match_domain(probe, r)[0])
                     self.assertEqual((first["kind"], first["parts"]), (kind, [host, "PROXY"]))
 
     def test_dns_exceptions_match_only_explicit_direct_domains(self):
@@ -70,6 +76,10 @@ class CheckRulesTests(unittest.TestCase):
             "api.openai.com": "PROXY", "ws.chatgpt.com": "PROXY",
             "files.oaiusercontent.com": "PROXY", "a.oaistatsig.com": "PROXY",
             "cdn.openaimerge.com": "PROXY", "github.com": "PROXY",
+            "www.youtube-nocookie.com": "PROXY", "r1.googlevideo.com": "PROXY",
+            "github-cloud.s3.amazonaws.com": "PROXY", "cloudflare-dns.com": "PROXY",
+            "www.google.com": "PROXY", "fonts.googleapis.com": "PROXY",
+            "lh3.googleusercontent.com": "PROXY",
             "dns.google": "PROXY", "google.cn": "DIRECT",
             "gs.apple.com": "DIRECT", "www.baidu.com": "DIRECT",
         }
@@ -86,6 +96,17 @@ class CheckRulesTests(unittest.TestCase):
             self.assertIsNotNone(first)
             self.assertEqual(first["parts"], ["1.1.1.1/32", "PROXY", "no-resolve"])
 
+    def test_shared_hosts_are_exact_matches_only(self):
+        rules = explain.load(check_rules.CONF)
+        hosts = ("www.youtube-nocookie.com", "github-cloud.s3.amazonaws.com", "cloudflare-dns.com")
+        for host in hosts:
+            with self.subTest(host=host):
+                first = next((r for r in rules if explain.match_domain(host, r)[0]), None)
+                self.assertIsNotNone(first)
+                self.assertEqual((first["kind"], first["parts"]), ("DOMAIN", [host, "PROXY"]))
+        for host in ("other.s3.amazonaws.com", "other.youtube-nocookie.com", "other.cloudflare-dns.com"):
+            self.assertFalse(any(explain.match_domain(host, r)[0] for r in rules), host)
+
     def test_privacy_regressions_fail_lint(self):
         cases = [
             ("FINAL,PROXY", "FINAL,DIRECT", check_rules.check_sections, "兜底策略"),
@@ -93,6 +114,10 @@ class CheckRulesTests(unittest.TestCase):
              check_rules.check_order, "缺少 no-resolve"),
             ("[Rule]", "[Rule]\nDOMAIN-KEYWORD,openai,DIRECT",
              check_rules.check_policy_conflicts, "先命中"),
+            ("GEOIP,CN,DIRECT", "GEOIP,CN,DIRECT,no-resolve",
+             check_rules.check_sections, "不加 no-resolve"),
+            ("GEOIP,CN,DIRECT", "DOMAIN-SUFFIX,openaimerge.com,DIRECT\nGEOIP,CN,DIRECT",
+             check_rules.check_policy_conflicts, "直连 DNS 例外"),
         ]
         original = check_rules.CONF.read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as directory:
@@ -103,6 +128,32 @@ class CheckRulesTests(unittest.TestCase):
                     problems = []
                     check(check_rules.load(path, path.name, problems), path.name, problems)
                     self.assertTrue(any(expected in p for p in problems), problems)
+
+    def test_direct_rules_cannot_silently_expand(self):
+        # Exercise the linter on changed input, including a split DNS endpoint.
+        changes = [
+            ("DOMAIN,api.github.com,DIRECT", "先命中"),
+            ("DOMAIN-SUFFIX,assets.github.com,DIRECT", "先命中"),
+            ("DOMAIN,fonts.googleapis.com,DIRECT", "先命中"),
+            ("IP-CIDR,1.1.0.0/16,DIRECT,no-resolve", "重叠"),
+            ("IP-CIDR,0.0.0.0/0,DIRECT,no-resolve", "重叠"),
+            ("IP-CIDR6,::/0,DIRECT,no-resolve", "超出"),
+            ("GEOIP,US,DIRECT", "GEOIP"),
+            ("DOMAIN-SUFFIX,github..com,PROXY", "域名不合法"),
+        ]
+        original = check_rules.CONF.read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "changed.conf"
+            for new_rule, message in changes:
+                with self.subTest(new_rule=new_rule):
+                    changed = original.replace("[Rule]\n", f"[Rule]\n{new_rule}\n", 1)
+                    path.write_text(changed, encoding="utf-8")
+                    problems = []
+                    rules = check_rules.load(path, path.name, problems)
+                    for check in (check_rules.check_syntax, check_rules.check_sections,
+                                  check_rules.check_policy_conflicts):
+                        check(rules, path.name, problems)
+                    self.assertTrue(any(message in p for p in problems), problems)
 
     def test_section_check_requires_one_cn_and_final(self):
         rules = [
@@ -138,6 +189,15 @@ class CheckRulesTests(unittest.TestCase):
         check_rules.check_policy_conflicts(rules, "test.conf", problems)
         self.assertEqual(len(problems), 1)
         self.assertIn("策略冲突", problems[0])
+
+    def test_suffix_conflicts_respect_domain_boundaries(self):
+        rules = [
+            {"line": 1, "kind": "DOMAIN", "parts": ["notgithub.com", "DIRECT"]},
+            {"line": 2, "kind": "DOMAIN-SUFFIX", "parts": ["github.com", "PROXY"]},
+        ]
+        problems = []
+        check_rules.check_policy_conflicts(rules, "test.conf", problems)
+        self.assertEqual(problems, [])
 
     def test_syntax_rejects_wrong_cidr_family_and_unknown_policy(self):
         rules = [
@@ -176,6 +236,28 @@ class CheckRulesTests(unittest.TestCase):
 
 
 class ExplainTests(unittest.TestCase):
+    def test_no_resolve_controls_whether_an_unresolved_host_can_skip_a_cidr(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "cidr.conf"
+            for flag, expected in (("", "出口待定"), (",no-resolve", "FINAL,PROXY")):
+                path.write_text(f"[Rule]\nIP-CIDR,10.0.0.0/8,DIRECT{flag}\nFINAL,PROXY\n",
+                                encoding="utf-8")
+                with self.subTest(flag=flag), redirect_stdout(io.StringIO()) as out:
+                    explain.explain("host.example", path)
+                    self.assertIn(expected, out.getvalue())
+
+    def test_geoip_is_undecided_even_with_later_domain_or_final_rule(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "geo.conf"
+            path.write_text("[Rule]\nGEOIP,CN,DIRECT\nDOMAIN,test.example,PROXY\n"
+                            "FINAL,PROXY\n", encoding="utf-8")
+            for host in ("test.example", "unlisted.example"):
+                with self.subTest(host=host), redirect_stdout(io.StringIO()) as out:
+                    explain.explain(host, path)
+                    self.assertIn("出口待定", out.getvalue())
+                    self.assertIn("GEOIP,CN,DIRECT", out.getvalue())
+                    self.assertNotIn("PROXY", out.getvalue())
+
     def test_google_country_domain_and_gmail_use_proxy_rules(self):
         rules = explain.load(check_rules.CONF)
         cases = (

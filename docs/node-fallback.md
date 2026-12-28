@@ -13,11 +13,12 @@
 VideoBackup = fallback,Primary,Backup,url=https://www.gstatic.com/generate_204,interval=300,timeout=10
 ```
 
-在 `[Rule]` 中**原位替换**下面四个域名对应的策略。保留原顺序，特别是 `googlevideo.com` 必须在 `DOMAIN-KEYWORD,google` 之前。追加到文件末尾不会生效。
+在 `[Rule]` 中**原位替换**下面五条规则对应的策略。保留原顺序，特别是 `googlevideo.com` 必须在 `DOMAIN-KEYWORD,google` 之前。追加到文件末尾不会生效。
 
 ```ini
 DOMAIN-SUFFIX,googlevideo.com,VideoBackup
 DOMAIN-SUFFIX,youtube.com,VideoBackup
+DOMAIN,www.youtube-nocookie.com,VideoBackup
 DOMAIN-SUFFIX,youtu.be,VideoBackup
 DOMAIN-SUFFIX,ytimg.com,VideoBackup
 ```
@@ -26,7 +27,7 @@ DOMAIN-SUFFIX,ytimg.com,VideoBackup
 
 ## Stash
 
-在已有节点的配置副本中，将以下列表项放进现有 `proxy-groups:`，不要覆盖主选择组。按上表把 `rules:` 中四个域名的策略改为 `VideoBackup`，保留 YAML 的列表前缀和顺序。按 [Stash 策略组文档](https://stash.wiki/proxy-protocols/proxy-groups)，空组可能按直连处理，导入后务必确认两个成员都出现。
+在已有节点的配置副本中，将以下列表项放进现有 `proxy-groups:`，不要覆盖主选择组。按上面的示例把 `rules:` 中五条规则的策略改为 `VideoBackup`，保留 YAML 的列表前缀和顺序。按 [Stash 策略组文档](https://stash.wiki/proxy-protocols/proxy-groups)，空组可能按直连处理，导入后务必确认两个成员都出现。
 
 ```yaml
   - name: VideoBackup
