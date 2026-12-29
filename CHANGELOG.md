@@ -1,5 +1,9 @@
 # 更新说明
 
+## 新增 Surge 201
+
+[Surge 独立模板](Northfish-Surge-201.conf)与 Privacy 201 共用 201 条分流规则，保留 112 条直连。支持手动选点和 Smart。模板不含节点，使用前请阅读[导入说明](SURGE.md)。原有 Shadowrocket、Stash 文件和下载地址保持不变。
+
 ## 2026-12-29 · 三个版本集中到 main
 
 | 配置 | 本次变化 |

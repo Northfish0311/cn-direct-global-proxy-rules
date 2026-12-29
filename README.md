@@ -1,10 +1,20 @@
 # 国内直连，其他流量代理
 
-一份给 Shadowrocket（小火箭）和 Stash 用的分流规则：**国内网站直连，国外网站走代理，Apple 系统更新直连**。
+适用于 Shadowrocket（小火箭）、Surge 和 Stash 的分流规则。国内常用网站和 Apple 系统更新直连，其余流量按规则分流。
 
 规则本身不含节点、不含订阅，只负责判断"哪条流量该走哪条路"。
 
 ---
+
+## Surge 201 · 手动选择与 Smart
+
+[配置文件](Northfish-Surge-201.conf) · [GitHub Raw](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Surge-201.conf) · [导入与验证](SURGE.md)
+
+在 Surge 中通过 URL 下载，保留现用配置。先在本地副本中添加自己的节点，再将 `Northfish` 从 `REJECT` 改为一个固定节点或 `NorthfishSmart`。使用规则模式。
+
+```text
+https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/Northfish-Surge-201.conf
+```
 
 ## Shadowrocket 导入地址
 

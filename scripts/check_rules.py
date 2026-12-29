@@ -19,6 +19,11 @@ import re
 import sys
 from pathlib import Path
 
+if __package__:
+    from . import build_surge
+else:
+    import build_surge
+
 ROOT = Path(__file__).resolve().parent.parent
 CONF = ROOT / "Shadowrocket.conf"
 YAML = ROOT / "Stash.yaml"
@@ -236,6 +241,8 @@ def load_downloads(classic, problems):
 
 def main():
     problems = []
+    if not build_surge.current():
+        problems.append("Surge 配置与 201 不同步，请运行 python scripts/build_surge.py")
     conf = load(CONF, "Shadowrocket.conf", problems)
     yaml = load(YAML, "Stash.yaml", problems)
     stash_profile = load(
