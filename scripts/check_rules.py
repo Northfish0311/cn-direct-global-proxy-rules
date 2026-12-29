@@ -208,6 +208,32 @@ def sequence(rules):
     return [(rule["kind"], tuple(rule["parts"])) for rule in rules]
 
 
+def load_downloads(classic, problems):
+    """Validate named Shadowrocket downloads separately from the Stash pair."""
+    direct = sequence([r for r in classic if policy_of(r) == "DIRECT"])
+    profiles = (
+        ("Northfish-Legacy-195.conf", 195, ROOT / "archive/Northfish-Legacy-195.conf"),
+        ("Northfish-Classic-198.conf", 198, CONF),
+        ("Northfish-Privacy-201.conf", 201, None),
+    )
+    for name, count, source in profiles:
+        path = ROOT / name
+        if not path.is_file():
+            problems.append(f"缺少下载文件 {name}")
+            continue
+        if source and path.read_text(encoding="utf-8") != source.read_text(encoding="utf-8"):
+            problems.append(f"{name} 与原版 {source.relative_to(ROOT)} 不一致")
+        rules = load(path, name, problems)
+        if len(rules) != count:
+            problems.append(f"{name} 应有 {count} 条规则，实际 {len(rules)} 条")
+        if sequence([r for r in rules if policy_of(r) == "DIRECT"]) != direct:
+            problems.append(f"{name} 直连规则与经典版不同")
+        if not rules or rules[-1]["kind"] != "FINAL" or policy_of(rules[-1]) != "PROXY":
+            problems.append(f"{name} 最后一条必须是 FINAL,PROXY")
+        print(f"{name}: {len(rules)} 条规则")
+        yield rules, name
+
+
 def main():
     problems = []
     conf = load(CONF, "Shadowrocket.conf", problems)
@@ -248,6 +274,7 @@ def main():
         (conf, "Shadowrocket.conf"),
         (yaml, "Stash.yaml"),
         (stash_profile, "Stash-Import.yaml"),
+        *load_downloads(conf, problems),
     ):
         check_syntax(rules, name, problems)
         check_duplicates(rules, name, problems)

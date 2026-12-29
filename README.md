@@ -8,20 +8,26 @@
 
 ## Shadowrocket 导入地址
 
-在小火箭中打开「配置」→「＋」→「从 URL 下载」。选一个版本，复制下方完整地址。主地址下载失败时，再试同一版本的备用地址。
+三个版本都在 `main` 根目录。小火箭中打开「配置」→「＋」→「从 URL 下载」，复制下面对应的地址。保留三份配置，测试时逐个勾选，全局路由选择「配置」。
+
+| 版本 | 文件 | 适用场景 |
+|---|---|---|
+| 隐私增强版 | [Privacy 201](Northfish-Privacy-201.conf) | 测试主备加密 DNS 与新增的 X 短链接规则 |
+| 经典版 | [Classic 198](Northfish-Classic-198.conf) | 沿用原 DNS 设置，与旧地址 `Shadowrocket.conf` 内容相同 |
+| 历史版 | [Legacy 195](Northfish-Legacy-195.conf) | 与 12 月 26 日的历史配置对照 |
 
 ### Northfish Privacy 201 · 隐私增强版
 
-主备加密 DNS 均经默认代理节点转发。
+主备加密 DNS 均指定默认代理节点。搜索 `DOMAIN,t.co,PROXY` 可核对是否下载到了本次新版。此前的 `ios-201-dns` 分支地址仍保留上一版。
 
 ```text
-https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@ios-201-dns/Northfish-Privacy-201.conf
+https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/Northfish-Privacy-201.conf
 ```
 
 GitHub Raw 备用地址
 
 ```text
-https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-201-dns/Northfish-Privacy-201.conf
+https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Privacy-201.conf
 ```
 
 ### Northfish Classic 198 · 经典版
@@ -29,26 +35,32 @@ https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-
 保留原有 DNS 设置，使用最初的 198 条规则。
 
 ```text
-https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@ios-198/Northfish-Classic-198.conf
+https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/Northfish-Classic-198.conf
 ```
 
 GitHub Raw 备用地址
 
 ```text
-https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/ios-198/Northfish-Classic-198.conf
+https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Classic-198.conf
 ```
 
 原地址继续可用，`main/Shadowrocket.conf` 保持 198 条。已导入旧版的用户可以继续使用原配置。[查看更新说明与隐私边界](CHANGELOG.md)
 
-### 历史版本对照
+### Northfish Legacy 195 · 历史版
 
 **Northfish Legacy 195** 是 2026 年 12 月 26 日晚 23:22 前主分支使用的配置。它比 Classic 198 少三条 Google 相关代理规则。两版的直连规则一致。
 
 ```text
-https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/archive/Northfish-Legacy-195.conf
+https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/Northfish-Legacy-195.conf
 ```
 
-[195 版 GitHub Raw 备用地址](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/archive/Northfish-Legacy-195.conf) · [版本差异与原始提交](CHANGELOG.md)
+GitHub Raw 备用地址
+
+```text
+https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Legacy-195.conf
+```
+
+原来的 [195 归档](archive/Northfish-Legacy-195.conf) 保持不变。对比速度时保持网络、节点和视频清晰度相同。每次切换配置后重新建立连接，分别记录网页首次打开时间、视频缓冲次数和大文件稳定下载速度。
 
 ## 启用配置
 
@@ -64,7 +76,7 @@ https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/archi
 | `https://ip.sb` | 显示国外 IP |
 | `baidu.com` | 能正常打开 |
 
-两项都正常，就设置好了：**国内直连，国外走代理**。
+这两项只用于检查基本连通性。请在小火箭连接记录中核对测试域名命中的规则和实际节点。
 
 **以后更新：** 回到「配置」→ `+` →「从 URL 下载」，重新下载并启用配置。
 
@@ -193,9 +205,9 @@ Shadowrocket 配置、Stash 规则片段和完整 Stash 配置的规则顺序一
 
 ### Shadowrocket（小火箭）
 
-主配置只包含 `[Rule]`，DNS、UDP 和 QUIC 沿用客户端及其他已启用配置的设置。规则本身不强制 DNS 经过代理，也不指定节点无法转发 UDP 时的处理方式。
+195 和 198（含旧地址 `Shadowrocket.conf`）只包含 `[Rule]`，DNS、UDP 和 QUIC 沿用客户端及其他已启用配置的设置。201 的 `[General]` 为主备 DNS 指定 `#proxy`，明确直连的域名使用系统 DNS。节点不支持转发 UDP 时，201 将相关流量设为 `REJECT`。
 
-从旧版或测试版切换时，请重新下载并选中完整的 `Shadowrocket.conf`。只替换 `[Rule]` 会保留原有的 `[General]` 设置。可在配置编辑器中确认文件以 `[Rule]` 开头。
+切换版本时请选中对应的完整文件。只替换 `[Rule]` 会保留原有的 `[General]` 设置，影响版本对照。
 
 ### Stash
 

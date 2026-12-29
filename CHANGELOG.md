@@ -1,5 +1,15 @@
 # 更新说明
 
+## 2026-12-29 · 三个版本集中到 main
+
+| 配置 | 本次变化 |
+|---|---|
+| [Privacy 201](Northfish-Privacy-201.conf) | 比[上版](https://github.com/Northfish0311/shadowrocket-stash-cn-rules/blob/bb1d4b4bed56f5d6cb514554da401f960962f904/Northfish-Privacy-201.conf)多一条精确的 `t.co` 代理匹配，`googlemail.com` 和子域改由已有的 `google` 关键字覆盖。DNS 和 UDP 设置不变。 |
+| [Classic 198](Northfish-Classic-198.conf) | 与原有的 `main/Shadowrocket.conf` 一致。 |
+| [Legacy 195](Northfish-Legacy-195.conf) | 与原有的 `main/archive/Northfish-Legacy-195.conf` 一致。 |
+
+三份配置保留相同的 112 条直连规则。X 短链接跳转后的目标网站会单独匹配。原有分支和旧订阅地址仍保留原内容，要测试新版 201，请用 [main 导入地址](README.md#shadowrocket-导入地址)。
+
 ## 2026-12-27 · 补录 12 月 26 日的历史配置
 
 按北京时间列出主分支的变更。以下时间来自 Git 提交，无法据此确定手机当时的下载时间、缓存或实际启用的配置。
