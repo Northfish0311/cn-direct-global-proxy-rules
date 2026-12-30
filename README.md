@@ -6,6 +6,14 @@
 
 ---
 
+## Stash 201
+
+[完整版](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Stash-201.yaml) · [纯规则](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Stash-201-Rules.yaml) · [已有订阅用覆写](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Stash-201.stoverride) · [接入与回退](STASH.md)
+
+完整版和覆写适用 Stash 5.1+。在规则模式下进入 Northfish201 手选节点，首项为 REJECT。覆写启用时会替换 DNS 和规则，保留订阅节点。只想换规则可用纯规则版。
+
+旧地址 [Stash.yaml](Stash.yaml) 和 [Stash-Import.yaml](Stash-Import.yaml) 继续提供 198。
+
 ## Surge 201 · 手动选择与 Smart
 
 [配置文件](Northfish-Surge-201.conf) · [GitHub Raw](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Surge-201.conf) · [导入与验证](SURGE.md)
@@ -92,63 +100,6 @@ https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main
 
 ---
 
-## Stash 用户
-
-从 URL/文件导入的完整配置会把 DNS 隐私设置和分流规则一起带上。DNS 设置属于配置顶层的 `dns:`，不是 `rules:` 里的规则；已有机场配置请按下方说明合并到现有 `dns:`，不要粘进规则列表。
-
-### 已经有能用的机场配置？（推荐）
-
-**改现有配置，不要导入新配置。** 这样能保留你现有的机场节点：
-
-1. 在「配置列表」选中你正在用的机场配置，点「复制当前配置」，给副本起名（例如 `OPNANA-分流`）。原配置保留不动。
-2. 选中这个副本，点「编辑」进入文本编辑。
-3. 找到 `proxy-groups:`，记下你平时选节点的组名；例如 `name: 🚀 节点选择`，组名就是 `🚀 节点选择`。
-4. 找到 `rules:`，用仓库 [Stash.yaml](Stash.yaml) 中 `rules:` 下的规则替换旧规则。保留你自己的 `rules:` 标题。
-5. 把规则里所有 `,PROXY` 全部替换成刚才记下的组名，例如替换成 `,🚀 节点选择`；`DIRECT` 不用改。
-6. 保存并启用这份备份配置。测试 `baidu.com` 能打开、`google.com` 走代理。
-
-**只要记住：保留机场配置，只换规则；`PROXY` 全部换成你自己的策略组名。**
-
-**想让 DNS 查询也经代理加密：** 在现有配置的 `dns:` 中合并下面设置。已有 `dns:` 时只合并这些字段，不要再加第二个 `dns:`。需先把规则里的 `PROXY` 换成机场策略组名。
-
-```yaml
-dns:
-  enable: true
-  respect-rules: true
-  default-nameserver:
-    - 223.5.5.5
-    - 119.29.29.29
-  nameserver:
-    - https://doh.pub/dns-query
-    - https://dns.alidns.com/dns-query
-  proxy-server-nameserver:
-    - 223.5.5.5
-    - 119.29.29.29
-```
-
-例如策略组叫 `🚀 节点选择`，最终规则应类似：
-
-```yaml
-rules:
-  - DOMAIN-SUFFIX,google.com,🚀 节点选择
-  - GEOIP,CN,DIRECT
-  - MATCH,🚀 节点选择
-```
-
-### 想从 URL/文件导入？
-
-仓库也提供完整模板 [Stash-Import.yaml](Stash-Import.yaml)。在配置列表的「导入」里点「从 URL 下载」，粘贴：
-
-```
-https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/Stash-Import.yaml
-```
-
-这会**新建一份配置**，不会沿用机场配置里的节点。模板本身也不含节点；未添加节点时，`PROXY` 组会拒绝连接，不会自动改为直连。导入后要把节点加入 `PROXY` 组并选中。因此，如果你已经有机场配置，请用上面的推荐方法。
-
-从文件导入：先[下载模板](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Stash-Import.yaml)，再在「导入」里选择「从文件中导入」。
-
----
-
 ## 常见问题
 
 **Q：配置下载失败 / 一直转圈**
@@ -164,7 +115,7 @@ https://cdn.jsdelivr.net/gh/Northfish0311/shadowrocket-stash-cn-rules@main/Stash
 在现有机场配置中使用规则时，把规则里的所有 `,PROXY` 都换成该配置里的策略组名称。Shadowrocket 用户通常不用改。
 
 **Q：Stash 导入后国外网站还是直连**
-模板不带节点。确认已经把自己的节点添加到 `PROXY` 策略组并选中；如果在机场配置副本中使用规则，确认所有 `,PROXY` 都已换成机场配置里的策略组名。
+201 请先在 Northfish201 中选节点。198 模板不带节点。确认已经把自己的节点添加到 `PROXY` 策略组并选中；如果在机场配置副本中使用规则，确认所有 `,PROXY` 都已换成机场配置里的策略组名。
 
 **Q：我是机场订阅生成的配置，改了会被覆盖吗**
 会。订阅更新会重写配置文件，手改的规则会丢。两个办法：① 订阅更新后重新导入一次；② 用 Shadowrocket 的「本地配置」单独维护规则。
@@ -221,9 +172,7 @@ Shadowrocket 配置、Stash 规则片段和完整 Stash 配置的规则顺序一
 
 ### Stash
 
-完整的 `Stash-Import.yaml` 使用 DoH，并通过 `respect-rules` 让 DNS 查询按规则走代理；解析 DoH 服务域名和代理节点域名所需的 bootstrap DNS 仍使用配置的数字 IP DNS 服务器。`PROXY` 组默认 `REJECT`，添加并选中自己的节点后才联网，不会在未配置代理时意外直连。已有配置用户若想启用相同 DNS 隐私设置，需在原 `dns:` 中合并模板中的 DNS 项；不要重复创建 `dns:`，也不要把整份模板覆盖到机场配置上。
-
-`GEOIP,CN` 按目标 IP 的 GeoIP 归属匹配；未命中域名规则时，错误的 DNS 结果仍可能导致误选出口或连接失败。规则清单也不覆盖所有国外域名。
+201 完整版和覆写使用 [follow-rule](https://stash.wiki/features/dns-server) 转发默认 DoH。直连域名例外和节点域名使用系统 DNS。旧版 198 模板保留原字段 `respect-rules`，不能据此确认 DNS 跟随代理。详见 [Stash 说明](STASH.md)。
 
 ## Apple 更新域名来源
 
@@ -286,7 +235,7 @@ python scripts/check_rules.py
 
 修改配置、生成器、测试或导入说明时，GitHub Actions 运行规则检查、Surge 与 Stash 生成结果对照和单元测试。测试包含代理域名与直连 DNS 例外冲突、网段和 GeoIP 顺序。已有 Surge 订阅组的用户请看[接入与核对步骤](SURGE.md)。
 
-完整 Stash 配置由 `Stash.yaml` 生成；规则有更新时运行：
+198 完整 Stash 配置由 `Stash.yaml` 生成；规则有更新时运行：
 
 ```bash
 python scripts/build_stash_profile.py
