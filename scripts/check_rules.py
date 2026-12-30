@@ -29,7 +29,12 @@ CONF = ROOT / "Shadowrocket.conf"
 YAML = ROOT / "Stash.yaml"
 
 RULE_RE = re.compile(r"^(?:-\s*)?(DOMAIN(?:-SUFFIX|-KEYWORD)?|IP-CIDR6?|GEOIP|FINAL|MATCH),(.+)$")
-DOMAIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$")
+LABEL_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
+# Explicit IP bypasses in this profile are limited to local and shared networks.
+LOCAL_RANGES = tuple(map(ipaddress.ip_network, (
+    "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
+    "100.64.0.0/10", "169.254.0.0/16", "::1/128", "fe80::/10", "fc00::/7",
+)))
 
 
 def load(path, name, problems, *, yaml_profile=False):
@@ -96,12 +101,18 @@ def check_syntax(rules, name, problems):
         if len(rule["parts"]) == 3 and rule["parts"][2] != "no-resolve":
             problems.append(f"{where} 可选参数只能是 no-resolve: {rule['raw']}")
 
-        if rule["kind"].startswith("DOMAIN"):
-            if not DOMAIN_RE.match(target_of(rule)):
-                problems.append(f"{where} 域名不合法: {target_of(rule)}")
+        if rule["kind"] in ("DOMAIN", "DOMAIN-SUFFIX"):
+            host = target_of(rule)
+            if len(host) > 253 or not all(LABEL_RE.fullmatch(x) for x in host.split(".")):
+                problems.append(f"{where} 域名不合法: {host}")
+        elif rule["kind"] == "DOMAIN-KEYWORD":
+            if not re.fullmatch(r"[A-Za-z0-9.-]+", target_of(rule)):
+                problems.append(f"{where} 关键字不合法: {target_of(rule)}")
+            if policy == "DIRECT":
+                problems.append(f"{where} 直连域名请使用 DOMAIN 或 DOMAIN-SUFFIX，以便同步 DNS 策略")
         elif rule["kind"].startswith("IP-CIDR"):
             try:
-                network = ipaddress.ip_network(target_of(rule), strict=False)
+                network = ipaddress.ip_network(target_of(rule))
             except ValueError as error:
                 problems.append(f"{where} CIDR 不合法: {target_of(rule)} ({error})")
             else:
@@ -111,6 +122,11 @@ def check_syntax(rules, name, problems):
                         f"{where} {rule['kind']} 必须使用 IPv{expected_version} 地址: "
                         f"{target_of(rule)}"
                     )
+                if policy == "DIRECT" and not any(
+                    network.version == local.version and network.subnet_of(local)
+                    for local in LOCAL_RANGES
+                ):
+                    problems.append(f"{where} 直连网段超出本地或共享地址范围: {network}")
         elif rule["kind"] == "GEOIP" and not re.fullmatch(r"[A-Z]{2}", target_of(rule)):
             problems.append(f"{where} GEOIP 国家码不合法: {target_of(rule)}")
 
@@ -164,48 +180,67 @@ def check_order(rules, name, problems):
             problems.append(f"{where} 代理域名排在 GEOIP 之后（DNS 污染会误判直连）: {rule['raw']}")
         if index > geoip_index and rule["kind"].startswith("IP-CIDR"):
             problems.append(f"{where} 网段排在 GEOIP 之后（局域网会漏判）: {rule['raw']}")
+        if rule["kind"].startswith("IP-CIDR") and rule["parts"][2:] != ["no-resolve"]:
+            problems.append(f"{where} 网段规则缺少 no-resolve，可能提前发起 DNS 查询")
 
 
 def check_sections(rules, name, problems):
-    """Require exactly one CN GeoIP rule and one final fallback."""
-    geoip_cn = [
-        rule
-        for rule in rules
-        if rule["kind"] == "GEOIP" and target_of(rule) == "CN"
-    ]
+    """Only the penultimate rule may require a country lookup."""
+    geoip = [i for i, rule in enumerate(rules) if rule["kind"] == "GEOIP"]
     finals = [rule for rule in rules if rule["kind"] == "FINAL"]
 
-    if len(geoip_cn) != 1:
-        problems.append(f"{name} 必须且只能有一条 GEOIP,CN")
+    if len(rules) < 2 or geoip != [len(rules) - 2] or rules[-2]["parts"] != ["CN", "DIRECT"]:
+        problems.append(f"{name} 仅允许在倒数第二条使用 GEOIP,CN,DIRECT，不加 no-resolve")
     if len(finals) != 1:
         problems.append(f"{name} 必须且只能有一条 FINAL/MATCH")
-    elif policy_of(finals[0]) not in ("DIRECT", "PROXY"):
+    elif policy_of(finals[0]) != "PROXY":
         problems.append(
-            f"{name}:{finals[0]['line']} 兜底策略必须是 DIRECT 或 PROXY"
+            f"{name}:{finals[0]['line']} 兜底策略必须是 PROXY"
         )
 
-    for rule in geoip_cn:
-        if policy_of(rule) != "DIRECT":
-            problems.append(
-                f"{name}:{rule['line']} GEOIP,CN 的出口策略必须是 DIRECT"
-            )
+
+def covers_domain(rule, host):
+    target = target_of(rule).lower()
+    if rule["kind"] == "DOMAIN-KEYWORD":
+        return target in host
+    return host == target or (
+        rule["kind"] == "DOMAIN-SUFFIX" and host.endswith("." + target)
+    )
 
 
 def check_policy_conflicts(rules, name, problems):
-    """A domain suffix must not be assigned to both DIRECT and PROXY."""
-    suffix_policies = {}
+    """DIRECT DNS exceptions can overlap explicit proxy names in either order."""
+    direct = [r for r in rules if r["kind"].startswith("DOMAIN") and policy_of(r) == "DIRECT"]
+    networks = []
     for rule in rules:
-        if rule["kind"] != "DOMAIN-SUFFIX":
+        kind = rule["kind"]
+        if kind.startswith("IP-CIDR"):
+            try:
+                network = ipaddress.ip_network(target_of(rule))
+            except ValueError:
+                continue  # Reported by check_syntax.
+            for earlier, other in networks:
+                if (network.version == other.version and network.overlaps(other)
+                        and policy_of(rule) != policy_of(earlier)):
+                    problems.append(f"{name}:{rule['line']} 与第 {earlier['line']} 行网段重叠且策略相反")
+            networks.append((rule, network))
+            continue
+        if not kind.startswith("DOMAIN") or policy_of(rule) != "PROXY":
             continue
         target = target_of(rule).lower()
-        policy = policy_of(rule)
-        if policy not in ("DIRECT", "PROXY"):
-            continue
-        previous = suffix_policies.setdefault(target, policy)
-        if previous != policy:
+        for bypass in direct:
+            host = target_of(bypass).lower()
+            # A keyword isn't a hostname. Test it against the DIRECT name only,
+            # preserving the deliberate .cn exception for e.g. google.cn.
+            if kind != "DOMAIN-KEYWORD" and covers_domain(bypass, target):
+                overlap = target
+            elif bypass["kind"] != "DOMAIN-KEYWORD" and covers_domain(rule, host):
+                overlap = host
+            else:
+                continue
+            reason = "先命中直连" if bypass["line"] < rule["line"] else "命中直连 DNS 例外"
             problems.append(
-                f"{name}:{rule['line']} 与更早的 DOMAIN-SUFFIX,{target},{previous} "
-                f"策略冲突: {rule['raw']}"
+                f"{name}:{rule['line']} 与第 {bypass['line']} 行策略冲突，{overlap} {reason}"
             )
 
 

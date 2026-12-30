@@ -284,7 +284,7 @@ python scripts/check_rules.py
 以及未知规则行、字段数、`DIRECT/PROXY` 策略、CIDR 地址族和国家码等**语法**；同时校验 `GEOIP,CN`、
 兜底规则和后缀策略冲突。
 
-推送时 GitHub Actions（`.github/workflows/check-rules.yml`）会自动跑同一份检查，不通过就红。
+修改配置、生成器、测试或导入说明时，GitHub Actions 运行规则检查、Surge 与 Stash 生成结果对照和单元测试。测试包含代理域名与直连 DNS 例外冲突、网段和 GeoIP 顺序。已有 Surge 订阅组的用户请看[接入与核对步骤](SURGE.md)。
 
 完整 Stash 配置由 `Stash.yaml` 生成；规则有更新时运行：
 
@@ -296,7 +296,8 @@ python scripts/build_stash_profile.py
 
 ```bash
 python scripts/explain.py baidu.com      # → DIRECT（命中哪条、第几行都会打印）
-python scripts/explain.py discord.net    # 没命中域名规则时，提示 GEOIP 判定和 DNS 污染误判的风险
+python scripts/explain.py unlisted.example  # 缺少 IP 归属信息时显示出口待定
+python scripts/explain.py -f Northfish-Surge-201.conf t.co r1.googlevideo.com
 python scripts/explain.py 1.1.1.1        # 按 IP 匹配网段规则
 python scripts/explain.py github.com -f Stash.yaml
 ```

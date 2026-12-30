@@ -3,19 +3,26 @@ name: Check rules
 on:
   push:
     paths:
-      - Shadowrocket.conf
-      - Stash.yaml
-      - scripts/check_rules.py
-      - scripts/explain.py
+      - '**/*.conf'
+      - 'Stash*.yaml'
+      - 'scripts/**/*.py'
+      - 'tests/**/*.py'
+      - SURGE.md
+      - README.md
       - .github/workflows/check-rules.yml
   pull_request:
     paths:
-      - Shadowrocket.conf
-      - Stash.yaml
-      - scripts/check_rules.py
-      - scripts/explain.py
+      - '**/*.conf'
+      - 'Stash*.yaml'
+      - 'scripts/**/*.py'
+      - 'tests/**/*.py'
+      - SURGE.md
+      - README.md
       - .github/workflows/check-rules.yml
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   lint:
@@ -24,3 +31,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check rule parity, redundancy, order and syntax
         run: python3 scripts/check_rules.py
+      - name: Verify generated Surge and Stash profiles
+        run: |
+          python3 scripts/build_surge.py --check
+          python3 scripts/build_stash_profile.py --check
+      - name: Test routing, DNS and subscription instructions
+        run: python3 -m unittest discover -s tests -v
