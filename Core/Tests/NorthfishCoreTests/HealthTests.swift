@@ -98,8 +98,10 @@ final class HealthTests: XCTestCase {
     func testValidation() throws {
         XCTAssertNil(Upstream(id: "DIRECT", host: "localhost", port: 443))
         XCTAssertNil(Upstream(id: "A", host: "https://user@example.org", port: 443))
-        XCTAssertThrowsError(try HealthMonitor(nodes: [node("A"), node("A")]))
-        XCTAssertThrowsError(try HealthMonitor(nodes: [], timeout: .nan))
+        XCTAssertThrowsError(try HealthMonitor(nodes: [node("A"), node("A")], timeout: 1,
+                                               clock: { 0 }, probe: { _, _ in .failed }))
+        XCTAssertThrowsError(try HealthMonitor(nodes: [], timeout: .nan,
+                                               clock: { 0 }, probe: { _, _ in .failed }))
     }
 
     #if canImport(Network)
