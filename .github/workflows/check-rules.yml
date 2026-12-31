@@ -8,6 +8,7 @@ on:
       - 'Northfish-Stash-*.yaml'
       - '*.stoverride'
       - STASH.md
+      - SMART.md
       - 'scripts/**/*.py'
       - 'tests/**/*.py'
       - SURGE.md
@@ -20,6 +21,7 @@ on:
       - 'Northfish-Stash-*.yaml'
       - '*.stoverride'
       - STASH.md
+      - SMART.md
       - 'scripts/**/*.py'
       - 'tests/**/*.py'
       - SURGE.md
@@ -42,5 +44,6 @@ jobs:
           python3 scripts/build_surge.py --check
           python3 scripts/build_stash_profile.py --check
           python3 scripts/build_stash_201.py --check
+          python3 scripts/build_smart.py --check
       - name: Test routing, DNS and subscription instructions
         run: python3 -m unittest discover -s tests -v

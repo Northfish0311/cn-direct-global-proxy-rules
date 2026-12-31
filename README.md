@@ -6,6 +6,12 @@
 
 ---
 
+## Northfish Smart · 独立测试版
+
+[小火箭](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Shadowrocket-Smart.conf) · [Stash 订阅覆写](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Stash-Smart.stoverride) · [Stash 完整版](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Stash-Smart.yaml) · [Surge](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Surge-Smart.conf) · [接入和回退](SMART.md)
+
+AI、视频、GitHub、Apple 推送可独立选择节点。Stash 和 Surge 需先在 NF-Main 选节点。旧版地址保持不变。
+
 ## Stash 201
 
 [完整版](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Stash-201.yaml) · [纯规则](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Stash-201-Rules.yaml) · [已有订阅用覆写](https://raw.githubusercontent.com/Northfish0311/shadowrocket-stash-cn-rules/main/Northfish-Stash-201.stoverride) · [接入与回退](STASH.md)
