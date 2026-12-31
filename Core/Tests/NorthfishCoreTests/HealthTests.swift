@@ -1,6 +1,7 @@
 import Foundation
 #if canImport(Network)
 import Network
+import Darwin
 #endif
 import XCTest
 @testable import NorthfishCore
@@ -106,25 +107,24 @@ final class HealthTests: XCTestCase {
 
     #if canImport(Network)
     func testRealLoopbackTCPAndStalledTLS() async throws {
-        let params = NWParameters.tcp
-        params.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
-        let listener = try NWListener(using: params)
-        let queue = DispatchQueue(label: "test.loopback")
-        var accepted = [NWConnection]()
-        listener.newConnectionHandler = { link in
-            accepted.append(link)
-            link.start(queue: queue)
+        // Bind an ephemeral port strictly on loopback. The kernel queues TCP handshakes
+        // while the absence of a TLS responder deterministically exercises the deadline.
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { return XCTFail("socket failed") }
+        defer { Darwin.close(fd) }
+        var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        addr.sin_family = sa_family_t(AF_INET)
+        addr.sin_addr = in_addr(s_addr: inet_addr("127.0.0.1"))
+        var size = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let result = withUnsafeMutablePointer(to: &addr) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { sa -> Int32 in
+                guard Darwin.bind(fd, sa, size) == 0, Darwin.listen(fd, 8) == 0 else { return -1 }
+                return getsockname(fd, sa, &size)
+            }
         }
-        listener.start(queue: queue)
-        defer {
-            listener.cancel()
-            queue.sync { accepted.forEach { $0.cancel() } }
-        }
-        for _ in 0..<250 {
-            if listener.port != nil { break }
-            try await Task.sleep(nanoseconds: 20_000_000)
-        }
-        let port = try XCTUnwrap(listener.port?.rawValue)
+        guard result == 0, addr.sin_port != 0 else { return XCTFail("loopback bind failed") }
+        let port = UInt16(bigEndian: addr.sin_port)
         let tcp = node("local", port), tls = node("silent", port, tls: true)
         let m = try HealthMonitor(nodes: [tls, tcp], timeout: 1)
         try await m.refresh()
