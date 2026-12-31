@@ -35,11 +35,14 @@ public struct NodeSelector: Sendable {
     }
 
     public mutating func choose(_ route: Route?, pinned: String? = nil,
-                                now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Decision {
+                                now: TimeInterval = ProcessInfo.processInfo.systemUptime,
+                                eligible: Set<String>? = nil) -> Decision {
         guard let route else { return .needsGeoIP }
         if route == .direct { return .direct }
         guard now.isFinite else { return .reject }
-        let live = nodes.filter { (blocked[$0] ?? -Double.infinity) <= now }
+        let live = nodes.filter {
+            (eligible?.contains($0) ?? true) && (blocked[$0] ?? -Double.infinity) <= now
+        }
         if let pinned { return live.contains(pinned) ? .upstream(pinned) : .reject }
         let cost = scores[route] ?? [:]
         guard let best = live.min(by: { (cost[$0] ?? .infinity) < (cost[$1] ?? .infinity) })
