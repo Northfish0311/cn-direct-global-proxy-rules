@@ -5,6 +5,14 @@ on:
 permissions:
   contents: read
 jobs:
+  portable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: swift test --package-path Core
   verify:
     runs-on: macos-latest
     timeout-minutes: 12

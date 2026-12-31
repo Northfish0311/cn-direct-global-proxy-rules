@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(Network)
 import Network
+#endif
 
 /// An explicitly configured upstream. TLS uses system trust and hostname checks.
 public struct Upstream: Sendable {
@@ -27,6 +29,7 @@ public enum ProbeResult: Sendable, Equatable {
     case ready(milliseconds: Double), failed, timedOut, cancelled
 }
 
+#if canImport(Network)
 /// All mutable state is confined to the serial queue. A cancelled task never reports a failure.
 final class ConnectionProbe: @unchecked Sendable {
     private let queue = DispatchQueue(label: "NorthfishCore.probe")
@@ -85,3 +88,4 @@ final class ConnectionProbe: @unchecked Sendable {
         continuation = nil
     }
 }
+#endif

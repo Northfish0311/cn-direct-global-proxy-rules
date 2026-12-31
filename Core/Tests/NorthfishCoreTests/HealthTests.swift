@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(Network)
 import Network
+#endif
 import XCTest
 @testable import NorthfishCore
 
@@ -100,6 +102,7 @@ final class HealthTests: XCTestCase {
         XCTAssertThrowsError(try HealthMonitor(nodes: [], timeout: .nan))
     }
 
+    #if canImport(Network)
     func testRealLoopbackTCPAndStalledTLS() async throws {
         let params = NWParameters.tcp
         params.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
@@ -136,4 +139,5 @@ final class HealthTests: XCTestCase {
         let cancelled = await t.value
         XCTAssertEqual(cancelled, .cancelled)
     }
+    #endif
 }

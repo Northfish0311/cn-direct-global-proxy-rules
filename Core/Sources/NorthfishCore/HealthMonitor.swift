@@ -50,11 +50,14 @@ public actor HealthMonitor {
     private var active = false
     private var generation = 0
 
+    #if canImport(Network)
     public init(nodes: [Upstream], timeout: TimeInterval = 5) throws {
         try self.init(nodes: nodes, timeout: timeout,
             clock: { ProcessInfo.processInfo.systemUptime },
             probe: { await ConnectionProbe.measure($0, timeout: $1) })
     }
+
+    #endif
 
     init(nodes: [Upstream], timeout: TimeInterval,
          clock: @escaping @Sendable () -> TimeInterval, probe: @escaping Probe) throws {

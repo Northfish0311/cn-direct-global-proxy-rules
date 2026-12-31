@@ -39,3 +39,5 @@ func selectVideo(host: String, port: UInt16) async throws -> Decision {
 - snapshot() 返回内存中最近 20 次观测的失败比例、相邻成功建连耗时绝对差的均值、最后一次状态和单调时钟时间。失败比例不等同于丢包率。
 
 云端测试仅使用模拟样本与本机回环端口。运行 `swift test --package-path Core --filter HealthTests`。需要在 iPhone、iPad 实测真实订阅、功耗和网络切换。
+
+Linux 任务使用注入的可控样本测试逻辑，不提供实际探测器。macOS 任务另测 Network.framework 回环连接并编译 iOS 模拟器目标。
